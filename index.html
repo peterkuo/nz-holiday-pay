@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="NZ Holiday & Leave Payout — calculate New Zealand Holidays Act 2003 4-week annual leave (OWP vs AWE), 8% casual/final holiday pay, public holiday 1.5x + alternative days, and final pay offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="NZ Holiday & Leave Payout">
+  <meta property="og:description" content="Offline New Zealand Holidays Act 2003 estimator for 4-week annual leave, 8% holiday pay, public holiday 1.5x + alternative day, and final pay.">
+  <title>NZ Holiday &amp; Leave Payout</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main data-region="NZ">
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">NZ Holiday &amp; Leave Payout</strong>
+          <span class="region-badge" data-text="regionBadge">NZ Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div class="mode-tabs" role="tablist" aria-label="Calculation mode">
+      <button type="button" class="tab-btn" data-mode="final" data-text="modeFinal" aria-pressed="true">Final Pay</button>
+      <button type="button" class="tab-btn" data-mode="casual" data-text="modeCasual" aria-pressed="false">8% Casual</button>
+      <button type="button" class="tab-btn" data-mode="public" data-text="modePublic" aria-pressed="false">Public Holiday 1.5×</button>
+    </div>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span id="heroLabel" class="label">Estimated final leave payout</span>
+        <span id="statusPill" class="status-pill" data-status="safe">AWE &gt; OWP applied</span>
+      </div>
+      <div class="hero-metric">
+        <output id="heroValue" dir="ltr">NZ$0.00</output>
+      </div>
+      <div id="heroSub" class="sub-metric"></div>
+      <div class="hero-foot">
+        <span id="heroFootLabel" class="muted">Full 4-week annual entitlement value</span>
+        <strong id="heroFootValue" class="num" dir="ltr">NZ$0.00</strong>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <!-- Final Pay Controls -->
+      <div id="panelFinal" class="mode-panel">
+        <div class="field">
+          <span class="label" data-text="tenureLabel">Employment length</span>
+          <div class="mode-row" role="group">
+            <button type="button" class="mode-btn" data-tenure="over12" data-text="tenureOver12">12+ months (4 wks + 8%)</button>
+            <button type="button" class="mode-btn" data-tenure="under12" data-text="tenureUnder12">&lt; 12 months (8% only)</button>
+          </div>
+        </div>
+
+        <div class="num-grid" id="owpAweRow">
+          <div class="field">
+            <label for="owpWeekly" class="label" data-text="owpLabel">Ordinary weekly pay (OWP, $/wk)</label>
+            <div class="stepper">
+              <button id="owpDown" type="button" aria-label="-50">−50</button>
+              <input id="owpWeekly" type="number" inputmode="decimal" min="0" max="50000" step="10" value="1200">
+              <button id="owpUp" type="button" aria-label="+50">+50</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="gross12m" class="label" data-text="gross12mLabel">Last 12-mo gross (AWE = ÷ 52)</label>
+            <div class="stepper">
+              <button id="gross12mDown" type="button" aria-label="-1000">−1k</button>
+              <input id="gross12m" type="number" inputmode="decimal" min="0" max="2500000" step="500" value="65000">
+              <button id="gross12mUp" type="button" aria-label="+1000">+1k</button>
+            </div>
+            <small id="aweHint" class="muted num"></small>
+          </div>
+        </div>
+
+        <div class="num-grid">
+          <div class="field" id="entitledWeeksField">
+            <label for="entitledWeeks" class="label" data-text="entitledWeeksLabel">Unused entitled leave (wks)</label>
+            <div class="stepper">
+              <button id="weeksDown" type="button" aria-label="-0.5">−0.5</button>
+              <input id="entitledWeeks" type="number" inputmode="decimal" min="0" max="52" step="0.25" value="2">
+              <button id="weeksUp" type="button" aria-label="+0.5">+0.5</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="grossSinceAnniv" id="grossSinceLabel" class="label" data-text="grossSinceAnnivLabel">Gross since anniversary ($)</label>
+            <div class="stepper">
+              <button id="annivDown" type="button" aria-label="-500">−500</button>
+              <input id="grossSinceAnniv" type="number" inputmode="decimal" min="0" max="1000000" step="100" value="18000">
+              <button id="annivUp" type="button" aria-label="+500">+500</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="num-grid">
+          <div class="field">
+            <label for="altDays" class="label" data-text="altDaysLabel">Unused alt. days (in lieu)</label>
+            <div class="stepper">
+              <button id="altDown" type="button" aria-label="-1">−1</button>
+              <input id="altDays" type="number" inputmode="decimal" min="0" max="60" step="0.5" value="1">
+              <button id="altUp" type="button" aria-label="+1">+1</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="advanceOrPaid" class="label" data-text="advanceLabel">Leave in advance / 8% paid ($)</label>
+            <div class="stepper">
+              <button id="advDown" type="button" aria-label="-200">−200</button>
+              <input id="advanceOrPaid" type="number" inputmode="decimal" min="0" max="500000" step="50" value="0">
+              <button id="advUp" type="button" aria-label="+200">+200</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="shift-pills" role="group" aria-label="Working days per week">
+          <span class="shift-label" data-text="daysPerWeekLabel">Working days / week</span>
+          <div class="pill-row">
+            <button type="button" class="pill-sm" data-dpw="3">3d</button>
+            <button type="button" class="pill-sm" data-dpw="4">4d</button>
+            <button type="button" class="pill-sm" data-dpw="5">5d</button>
+            <button type="button" class="pill-sm" data-dpw="6">6d</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Casual 8% Controls -->
+      <div id="panelCasual" class="mode-panel" hidden>
+        <div class="num-grid">
+          <div class="field">
+            <label for="casualRate" class="label" data-text="hourlyRateLabel">Base hourly rate (NZ$/h)</label>
+            <div class="stepper">
+              <button id="casualRateDown" type="button" aria-label="-1">−1</button>
+              <input id="casualRate" type="number" inputmode="decimal" min="0" max="1000" step="0.25" value="28">
+              <button id="casualRateUp" type="button" aria-label="+1">+1</button>
+            </div>
+            <div class="preset-row">
+              <button type="button" class="pill-preset" data-rate-preset="23.5" data-text="min25Btn">$23.50 ('25 Min)</button>
+              <button type="button" class="pill-preset" data-rate-preset="23.95" data-text="min26Btn">$23.95 ('26 Min)</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="casualHours" class="label" data-text="hoursWorkedLabel">Hours worked</label>
+            <div class="stepper">
+              <button id="casualHoursDown" type="button" aria-label="-2">−2</button>
+              <input id="casualHours" type="number" inputmode="decimal" min="0" max="500" step="0.5" value="20">
+              <button id="casualHoursUp" type="button" aria-label="+2">+2</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Public Holiday 1.5x Controls -->
+      <div id="panelPublic" class="mode-panel" hidden>
+        <div class="num-grid">
+          <div class="field">
+            <label for="pubRate" class="label" data-text="hourlyRateLabel">Base hourly rate (NZ$/h)</label>
+            <div class="stepper">
+              <button id="pubRateDown" type="button" aria-label="-1">−1</button>
+              <input id="pubRate" type="number" inputmode="decimal" min="0" max="1000" step="0.25" value="28">
+              <button id="pubRateUp" type="button" aria-label="+1">+1</button>
+            </div>
+            <div class="preset-row">
+              <button type="button" class="pill-preset" data-pub-preset="23.5" data-text="min25Btn">$23.50 ('25 Min)</button>
+              <button type="button" class="pill-preset" data-pub-preset="23.95" data-text="min26Btn">$23.95 ('26 Min)</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="pubHours" class="label" data-text="pubHoursLabel">Hours worked on public holiday</label>
+            <div class="stepper">
+              <button id="pubHoursDown" type="button" aria-label="-1">−1</button>
+              <input id="pubHours" type="number" inputmode="decimal" min="0" max="24" step="0.5" value="8">
+              <button id="pubHoursUp" type="button" aria-label="+1">+1</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="num-grid">
+          <div class="field">
+            <span class="label" data-text="owdLabel">Otherwise a working day (OWD)?</span>
+            <div class="mode-row" role="group">
+              <button type="button" class="mode-btn" data-owd="true" data-text="owdYes">Yes — earn +1 Alt. Day</button>
+              <button type="button" class="mode-btn" data-owd="false" data-text="owdNo">No — 1.5× pay only</button>
+            </div>
+          </div>
+          <div class="field" id="usualDayField">
+            <label for="usualDayHours" class="label" data-text="usualDayHoursLabel">Usual shift length (RDP hrs)</label>
+            <div class="stepper">
+              <button id="usualDown" type="button" aria-label="-0.5">−0.5</button>
+              <input id="usualDayHours" type="number" inputmode="decimal" min="0.5" max="24" step="0.5" value="8">
+              <button id="usualUp" type="button" aria-label="+0.5">+0.5</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 id="chartTitle" class="chart-title" data-text="chartTitleFinal">OWP vs AWE &amp; Payout Mix</h2>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="comparisonSvg" viewBox="0 0 640 138" role="img" aria-label="Payout comparison chart"></svg>
+      </div>
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span id="bd1Label">Entitled leave</span>
+          <strong id="bd1Value" class="num" dir="ltr">NZ$0.00</strong>
+        </div>
+        <div class="bd-cell">
+          <span id="bd2Label">8% accrual</span>
+          <strong id="bd2Value" class="num accent-text" dir="ltr">NZ$0.00</strong>
+        </div>
+        <div class="bd-cell">
+          <span id="bd3Label">Alt. days payout</span>
+          <strong id="bd3Value" class="num" dir="ltr">NZ$0.00</strong>
+        </div>
+        <div class="bd-cell">
+          <span id="bd4Label">Less advance/paid</span>
+          <strong id="bd4Value" class="num" dir="ltr">NZ$0.00</strong>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; NZ Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="ruleS25Heading">Final Pay 8% Base (Section 25)</h3>
+      <label class="toggle-row">
+        <input id="s25Toggle" type="checkbox" checked>
+        <span data-text="ruleS25Toggle">Include entitled leave &amp; alt-day payouts in 8% base (Holidays Act s.25)</span>
+      </label>
+      <p data-text="ruleS25Note"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="rulesHeading">NZ Holidays Act 2003 Rules (2025–2026)</h3>
+      <p data-text="ruleAnnual"></p>
+      <p data-text="ruleEightPct"></p>
+      <p data-text="rulePublic"></p>
+      <p data-text="minWageNote"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="nz-holiday-pay.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=nz-holiday-pay&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>
