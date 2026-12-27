@@ -1,0 +1,1712 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="NZ Holiday & Leave Payout — calculate New Zealand Holidays Act 2003 4-week annual leave (OWP vs AWE), 8% casual/final holiday pay, public holiday 1.5x + alternative days, and final pay offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="NZ Holiday & Leave Payout">
+  <meta property="og:description" content="Offline New Zealand Holidays Act 2003 estimator for 4-week annual leave, 8% holiday pay, public holiday 1.5x + alternative day, and final pay.">
+  <title>NZ Holiday &amp; Leave Payout</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #252f28;
+  --muted: #5b665e;
+  --accent: #2f5746;
+  --accent-soft: #e6eee9;
+  --warn: #9a5b13;
+  --warn-soft: #fbf2e1;
+  --danger: #a63429;
+  --danger-soft: #faeae8;
+  --line: #e2e0d5;
+  --soft: #ebe8dd;
+  --radius: 14px;
+  --tap-min: 44px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+* { box-sizing: border-box }
+
+/* Keep the backdrop full-bleed and the header below the upper blur. */
+:root { --top-gap: 40px }
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 6svh, 72px) }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 28px }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+
+main {
+  width: min(100%, 48rem);
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.title-row strong {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.region-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.ver-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  user-select: text;
+}
+
+.beta-tag { color: var(--muted); font-weight: 500 }
+.byline { color: var(--muted); opacity: 0.85 }
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+button, select, input[type="number"], #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 0;
+  border-radius: 11px;
+  background: var(--soft);
+  color: inherit;
+  padding: 8px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+  font-size: 0.94rem;
+}
+
+button:active { filter: brightness(0.92) }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+
+.mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.tab-btn {
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 9px 8px;
+  min-height: 46px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  line-height: 1.25;
+}
+
+.tab-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hero-card { gap: 8px }
+
+.hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.status-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.status-pill[data-status="warn"] { background: var(--warn-soft); color: var(--warn) }
+.status-pill[data-status="muted"] { background: var(--soft); color: var(--muted) }
+
+.hero-metric {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+#heroValue {
+  font-size: clamp(2.05rem, 6.8vw, 2.9rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.sub-metric {
+  font-size: 0.9rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 0.92rem;
+}
+
+.num { font-variant-numeric: tabular-nums }
+.muted { color: var(--muted); font-size: 0.84rem }
+.accent-text { color: var(--accent) }
+
+.mode-panel {
+  display: grid;
+  gap: 12px;
+}
+.mode-panel[hidden] { display: none }
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.field[hidden] { display: none }
+
+.mode-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mode-btn {
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 8px 10px;
+  min-height: 46px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  line-height: 1.25;
+}
+
+.mode-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.num-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.num-grid[hidden] { display: none }
+
+.stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.stepper button {
+  min-width: 48px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  background: var(--soft);
+  padding: 8px 8px;
+}
+
+.stepper input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  cursor: text;
+}
+
+.preset-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pill-preset {
+  flex: 1 1 auto;
+  min-height: 44px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 6px 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.pill-preset[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.shift-pills {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.shift-label {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.pill-row {
+  display: flex;
+  gap: 6px;
+}
+
+.pill-sm {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 10px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.pill-sm[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chart-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+
+.svg-wrap {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+#comparisonSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bd-cell {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 2px;
+}
+
+.bd-cell span {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.bd-cell strong {
+  font-size: 0.92rem;
+}
+
+.action-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.btn-secondary {
+  flex: 1 1 12rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  padding: 8px 14px;
+}
+
+.btn-ico {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+@media (max-width: 600px) {
+  .mode-tabs { grid-template-columns: 1fr }
+  .mode-row { grid-template-columns: 1fr }
+  .num-grid { grid-template-columns: 1fr }
+  .breakdown-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+
+/* Help dialog & template update/history/footer rules */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d }
+dialog form { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+h2 { margin: 0 }
+h3 { margin: 1rem 0 .25rem; font-size: 1rem }
+p { margin-top: .25rem; font-size: 0.92rem; line-height: 1.5 }
+
+#share {
+  width: 100%;
+  margin-top: 12px;
+  font-weight: 600;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--line);
+}
+
+.help-section {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.toggle-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-block: 8px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.toggle-row input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  accent-color: var(--accent);
+  margin-top: 2px;
+}
+
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none }
+footer { border-top: 1px solid #d3d3c9; margin-top: 1.5rem; padding-top: 1rem; font-size: .92rem }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center }
+footer a, summary { color: var(--accent); cursor: pointer }
+pre { white-space: pre-wrap; overflow-wrap: anywhere }
+
+#update[hidden] { display: none }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--soft); overflow-wrap: anywhere; margin-top: 12px }
+#update:disabled { opacity: .6 }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: .94rem }
+#offline { overflow-wrap: anywhere }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line, #d3d3c9); overflow-wrap: anywhere }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer }
+#versions[open] { padding-bottom: 10px }
+#versions p { margin: 6px 0 12px; font-size: .94rem; line-height: 1.5 }
+.current-version { font-weight: 600 }
+#pastVersions { list-style: none; padding: 0; margin: 0 }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line, #d3d3c9); flex-wrap: wrap }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums }
+#pastVersions time { display: block; font-weight: 400; font-size: .85rem; color: var(--muted) }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--soft); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100% }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer }
+#versions [hidden] { display: none }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px }
+#pastVersions a:active { opacity: .72 }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: .92rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1 }
+#toast.has-action { pointer-events: auto }
+#undoBtn[hidden] { display: none }
+#undoBtn {
+  min-width: auto;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main data-region="NZ">
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">NZ Holiday &amp; Leave Payout</strong>
+          <span class="region-badge" data-text="regionBadge">NZ Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div class="mode-tabs" role="tablist" aria-label="Calculation mode">
+      <button type="button" class="tab-btn" data-mode="final" data-text="modeFinal" aria-pressed="true">Final Pay</button>
+      <button type="button" class="tab-btn" data-mode="casual" data-text="modeCasual" aria-pressed="false">8% Casual</button>
+      <button type="button" class="tab-btn" data-mode="public" data-text="modePublic" aria-pressed="false">Public Holiday 1.5×</button>
+    </div>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span id="heroLabel" class="label">Estimated final leave payout</span>
+        <span id="statusPill" class="status-pill" data-status="safe">AWE &gt; OWP applied</span>
+      </div>
+      <div class="hero-metric">
+        <output id="heroValue" dir="ltr">NZ$0.00</output>
+      </div>
+      <div id="heroSub" class="sub-metric"></div>
+      <div class="hero-foot">
+        <span id="heroFootLabel" class="muted">Full 4-week annual entitlement value</span>
+        <strong id="heroFootValue" class="num" dir="ltr">NZ$0.00</strong>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <!-- Final Pay Controls -->
+      <div id="panelFinal" class="mode-panel">
+        <div class="field">
+          <span class="label" data-text="tenureLabel">Employment length</span>
+          <div class="mode-row" role="group">
+            <button type="button" class="mode-btn" data-tenure="over12" data-text="tenureOver12">12+ months (4 wks + 8%)</button>
+            <button type="button" class="mode-btn" data-tenure="under12" data-text="tenureUnder12">&lt; 12 months (8% only)</button>
+          </div>
+        </div>
+
+        <div class="num-grid" id="owpAweRow">
+          <div class="field">
+            <label for="owpWeekly" class="label" data-text="owpLabel">Ordinary weekly pay (OWP, $/wk)</label>
+            <div class="stepper">
+              <button id="owpDown" type="button" aria-label="-50">−50</button>
+              <input id="owpWeekly" type="number" inputmode="decimal" min="0" max="50000" step="10" value="1200">
+              <button id="owpUp" type="button" aria-label="+50">+50</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="gross12m" class="label" data-text="gross12mLabel">Last 12-mo gross (AWE = ÷ 52)</label>
+            <div class="stepper">
+              <button id="gross12mDown" type="button" aria-label="-1000">−1k</button>
+              <input id="gross12m" type="number" inputmode="decimal" min="0" max="2500000" step="500" value="65000">
+              <button id="gross12mUp" type="button" aria-label="+1000">+1k</button>
+            </div>
+            <small id="aweHint" class="muted num"></small>
+          </div>
+        </div>
+
+        <div class="num-grid">
+          <div class="field" id="entitledWeeksField">
+            <label for="entitledWeeks" class="label" data-text="entitledWeeksLabel">Unused entitled leave (wks)</label>
+            <div class="stepper">
+              <button id="weeksDown" type="button" aria-label="-0.5">−0.5</button>
+              <input id="entitledWeeks" type="number" inputmode="decimal" min="0" max="52" step="0.25" value="2">
+              <button id="weeksUp" type="button" aria-label="+0.5">+0.5</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="grossSinceAnniv" id="grossSinceLabel" class="label" data-text="grossSinceAnnivLabel">Gross since anniversary ($)</label>
+            <div class="stepper">
+              <button id="annivDown" type="button" aria-label="-500">−500</button>
+              <input id="grossSinceAnniv" type="number" inputmode="decimal" min="0" max="1000000" step="100" value="18000">
+              <button id="annivUp" type="button" aria-label="+500">+500</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="num-grid">
+          <div class="field">
+            <label for="altDays" class="label" data-text="altDaysLabel">Unused alt. days (in lieu)</label>
+            <div class="stepper">
+              <button id="altDown" type="button" aria-label="-1">−1</button>
+              <input id="altDays" type="number" inputmode="decimal" min="0" max="60" step="0.5" value="1">
+              <button id="altUp" type="button" aria-label="+1">+1</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="advanceOrPaid" class="label" data-text="advanceLabel">Leave in advance / 8% paid ($)</label>
+            <div class="stepper">
+              <button id="advDown" type="button" aria-label="-200">−200</button>
+              <input id="advanceOrPaid" type="number" inputmode="decimal" min="0" max="500000" step="50" value="0">
+              <button id="advUp" type="button" aria-label="+200">+200</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="shift-pills" role="group" aria-label="Working days per week">
+          <span class="shift-label" data-text="daysPerWeekLabel">Working days / week</span>
+          <div class="pill-row">
+            <button type="button" class="pill-sm" data-dpw="3">3d</button>
+            <button type="button" class="pill-sm" data-dpw="4">4d</button>
+            <button type="button" class="pill-sm" data-dpw="5">5d</button>
+            <button type="button" class="pill-sm" data-dpw="6">6d</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Casual 8% Controls -->
+      <div id="panelCasual" class="mode-panel" hidden>
+        <div class="num-grid">
+          <div class="field">
+            <label for="casualRate" class="label" data-text="hourlyRateLabel">Base hourly rate (NZ$/h)</label>
+            <div class="stepper">
+              <button id="casualRateDown" type="button" aria-label="-1">−1</button>
+              <input id="casualRate" type="number" inputmode="decimal" min="0" max="1000" step="0.25" value="28">
+              <button id="casualRateUp" type="button" aria-label="+1">+1</button>
+            </div>
+            <div class="preset-row">
+              <button type="button" class="pill-preset" data-rate-preset="23.5" data-text="min25Btn">$23.50 ('25 Min)</button>
+              <button type="button" class="pill-preset" data-rate-preset="23.95" data-text="min26Btn">$23.95 ('26 Min)</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="casualHours" class="label" data-text="hoursWorkedLabel">Hours worked</label>
+            <div class="stepper">
+              <button id="casualHoursDown" type="button" aria-label="-2">−2</button>
+              <input id="casualHours" type="number" inputmode="decimal" min="0" max="500" step="0.5" value="20">
+              <button id="casualHoursUp" type="button" aria-label="+2">+2</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Public Holiday 1.5x Controls -->
+      <div id="panelPublic" class="mode-panel" hidden>
+        <div class="num-grid">
+          <div class="field">
+            <label for="pubRate" class="label" data-text="hourlyRateLabel">Base hourly rate (NZ$/h)</label>
+            <div class="stepper">
+              <button id="pubRateDown" type="button" aria-label="-1">−1</button>
+              <input id="pubRate" type="number" inputmode="decimal" min="0" max="1000" step="0.25" value="28">
+              <button id="pubRateUp" type="button" aria-label="+1">+1</button>
+            </div>
+            <div class="preset-row">
+              <button type="button" class="pill-preset" data-pub-preset="23.5" data-text="min25Btn">$23.50 ('25 Min)</button>
+              <button type="button" class="pill-preset" data-pub-preset="23.95" data-text="min26Btn">$23.95 ('26 Min)</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="pubHours" class="label" data-text="pubHoursLabel">Hours worked on public holiday</label>
+            <div class="stepper">
+              <button id="pubHoursDown" type="button" aria-label="-1">−1</button>
+              <input id="pubHours" type="number" inputmode="decimal" min="0" max="24" step="0.5" value="8">
+              <button id="pubHoursUp" type="button" aria-label="+1">+1</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="num-grid">
+          <div class="field">
+            <span class="label" data-text="owdLabel">Otherwise a working day (OWD)?</span>
+            <div class="mode-row" role="group">
+              <button type="button" class="mode-btn" data-owd="true" data-text="owdYes">Yes — earn +1 Alt. Day</button>
+              <button type="button" class="mode-btn" data-owd="false" data-text="owdNo">No — 1.5× pay only</button>
+            </div>
+          </div>
+          <div class="field" id="usualDayField">
+            <label for="usualDayHours" class="label" data-text="usualDayHoursLabel">Usual shift length (RDP hrs)</label>
+            <div class="stepper">
+              <button id="usualDown" type="button" aria-label="-0.5">−0.5</button>
+              <input id="usualDayHours" type="number" inputmode="decimal" min="0.5" max="24" step="0.5" value="8">
+              <button id="usualUp" type="button" aria-label="+0.5">+0.5</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 id="chartTitle" class="chart-title" data-text="chartTitleFinal">OWP vs AWE &amp; Payout Mix</h2>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="comparisonSvg" viewBox="0 0 640 138" role="img" aria-label="Payout comparison chart"></svg>
+      </div>
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span id="bd1Label">Entitled leave</span>
+          <strong id="bd1Value" class="num" dir="ltr">NZ$0.00</strong>
+        </div>
+        <div class="bd-cell">
+          <span id="bd2Label">8% accrual</span>
+          <strong id="bd2Value" class="num accent-text" dir="ltr">NZ$0.00</strong>
+        </div>
+        <div class="bd-cell">
+          <span id="bd3Label">Alt. days payout</span>
+          <strong id="bd3Value" class="num" dir="ltr">NZ$0.00</strong>
+        </div>
+        <div class="bd-cell">
+          <span id="bd4Label">Less advance/paid</span>
+          <strong id="bd4Value" class="num" dir="ltr">NZ$0.00</strong>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; NZ Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="ruleS25Heading">Final Pay 8% Base (Section 25)</h3>
+      <label class="toggle-row">
+        <input id="s25Toggle" type="checkbox" checked>
+        <span data-text="ruleS25Toggle">Include entitled leave &amp; alt-day payouts in 8% base (Holidays Act s.25)</span>
+      </label>
+      <p data-text="ruleS25Note"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="rulesHeading">NZ Holidays Act 2003 Rules (2025–2026)</h3>
+      <p data-text="ruleAnnual"></p>
+      <p data-text="ruleEightPct"></p>
+      <p data-text="rulePublic"></p>
+      <p data-text="minWageNote"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=nz-holiday-pay&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A)-class New Zealand (NZ) Holidays Act app: UI supports English (en).
+// Unsupported primary browser languages fall back to English per webapp-kit/languages.md.
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "NZ Holiday & Leave Payout",
+    "regionBadge": "NZ Only",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & NZ Rules",
+    "close": "Close",
+    "modeFinal": "Final Pay",
+    "modeCasual": "8% Casual",
+    "modePublic": "Public Holiday 1.5×",
+    "heroLabelFinal": "Estimated final leave payout",
+    "heroLabelCasual": "Total pay incl. 8% holiday pay",
+    "heroLabelPublic": "Public holiday gross pay (1.5×)",
+    "statusOwpWins": "OWP > AWE applied",
+    "statusAweWins": "AWE > OWP applied",
+    "statusEqualRate": "OWP = AWE",
+    "statusUnder12": "<12m · 8% rule",
+    "statusCasualOk": "+8% Pay-as-you-go",
+    "statusBelowMin25": "Below $23.50 min wage",
+    "statusBelowMin26": "Below $23.95 (Apr 2026 min)",
+    "statusPubAlt": "1.5× + 1 Alt. Day",
+    "statusPubNoAlt": "1.5× only (not OWD)",
+    "heroSubFinalOver12": "4-week rate: NZ${rate}/wk ({source}) · {alt} alt. day(s)",
+    "heroSubFinalUnder12": "8% of gross earnings since start · {alt} alt. day(s)",
+    "heroSubCasual": "Effective rate: NZ${eff}/h (Base NZ${base}/h + 8%)",
+    "heroSubPublicAlt": "+1 paid Alternative Day (worth ~NZ${val} at {h}h RDP)",
+    "heroSubPublicNoAlt": "Not an otherwise working day — no alternative day earned",
+    "heroFootFinalLabel": "Full 4-week annual entitlement value",
+    "heroFootCasualLabel": "8% holiday pay component",
+    "heroFootPublicLabel": "Combined pay + alternative day value",
+    "tenureLabel": "Employment length",
+    "tenureOver12": "12+ months (4 wks + 8%)",
+    "tenureUnder12": "< 12 months (8% only)",
+    "owpLabel": "Ordinary weekly pay (OWP, $/wk)",
+    "gross12mLabel": "Last 12-mo gross (AWE = ÷ 52)",
+    "aweHint": "AWE = NZ${awe}/wk",
+    "entitledWeeksLabel": "Unused entitled leave (wks)",
+    "grossSinceAnnivLabel": "Gross since anniversary ($)",
+    "grossSinceStartLabel": "Total gross earned ($)",
+    "altDaysLabel": "Unused alt. days (in lieu)",
+    "daysPerWeekLabel": "Working days / week",
+    "advanceLabel": "Leave in advance / 8% paid ($)",
+    "hourlyRateLabel": "Base hourly rate (NZ$/h)",
+    "hoursWorkedLabel": "Hours worked",
+    "pubHoursLabel": "Hours worked on public holiday",
+    "usualDayHoursLabel": "Usual shift length (RDP hrs)",
+    "owdLabel": "Otherwise a working day (OWD)?",
+    "owdYes": "Yes — earn +1 Alt. Day",
+    "owdNo": "No — 1.5× pay only",
+    "min25Btn": "$23.50 ('25 Min)",
+    "min26Btn": "$23.95 ('26 Min)",
+    "chartTitleFinal": "OWP vs AWE & Payout Mix",
+    "chartTitleCasual": "Base Wages vs +8% Holiday Pay",
+    "chartTitlePublic": "1.0× Base vs 1.5× + Alt. Day Value",
+    "bd1Final": "Entitled leave",
+    "bd2Final": "8% accrual",
+    "bd3Final": "Alt. days payout",
+    "bd4Final": "Less advance/paid",
+    "bd1Casual": "Base wages",
+    "bd2Casual": "8% holiday pay",
+    "bd3Casual": "Effective hourly",
+    "bd4Casual": "Annual equiv. (4 wks)",
+    "bd1Public": "Base (1.0×)",
+    "bd2Public": "+0.5× penal extra",
+    "bd3Public": "Public holiday (1.5×)",
+    "bd4Public": "Alt. day value",
+    "copySummary": "Copy summary",
+    "reset": "Reset",
+    "copied": "Summary copied to clipboard.",
+    "copyFallback": "Copy failed. Please select and copy from screen.",
+    "resetDone": "Inputs reset.",
+    "undo": "Undo",
+    "disclaimerShort": "Local estimate only (NZ Holidays Act 2003, 2025–2026 rates). Pre-tax gross; not official legal, tax, or payroll advice.",
+    "rulesHeading": "NZ Holidays Act 2003 Rules (2025–2026)",
+    "ruleAnnual": "Annual Leave (4 Weeks): After 12 months of continuous employment, employees get 4 weeks' paid annual holidays, paid at the greater of Ordinary Weekly Pay (OWP) or Average Weekly Earnings (AWE = 12-mo gross ÷ 52).",
+    "ruleEightPct": "8% Holiday Pay & Final Pay: Casual or eligible <12m fixed-term workers receive 8% pay-as-you-go. On termination, <12m staff receive 8% of gross earnings; 12m+ staff receive unused entitled weeks at max(OWP, AWE) plus 8% on gross earnings since the last anniversary.",
+    "ruleS25Heading": "Final Pay 8% Base (Section 25)",
+    "ruleS25Toggle": "Include entitled leave & alt-day payouts in 8% base (Holidays Act s.25)",
+    "ruleS25Note": "Under s.25(2) of the Holidays Act 2003, gross earnings for the final 8% accrual include payments for unused entitled annual holidays and alternative holidays.",
+    "rulePublic": "Public Holidays (12/year): NZ has 11 national public holidays (including Matariki) plus 1 regional anniversary day. Working on a public holiday pays at least 1.5× hours worked, plus 1 paid Alternative Holiday (day in lieu) if it is an Otherwise Working Day.",
+    "minWageNote": "Official NZ Minimum Wage: $23.50/hr from 1 April 2025; $23.95/hr from 1 April 2026 (starting-out/training: $18.80 / $19.16).",
+    "regionHeading": "Applicable Region & Disclaimer",
+    "regionNotice": "Designed strictly for New Zealand (NZ) employment under the Holidays Act 2003. Figures are pre-tax gross estimates (before PAYE, ACC earner's levy, KiwiSaver, or Student Loan) for personal planning only. Confirm final payouts with Employment New Zealand guidelines or payroll.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "share": "Share",
+    "shareCopied": "Link copied.",
+    "shareFailed": "Unable to share or copy the link.",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "summaryFinal": "NZ Final Holiday Pay Estimate ({tenure})\nOWP: NZ${owp}/wk · AWE: NZ${awe}/wk → Applied: NZ${applied}/wk\nEntitled leave ({wks} wks): NZ${entitled} + 8% accrual: NZ${eight} + Alt. days ({alt}): NZ${altPay}\nEst. pre-tax total: NZ${total}",
+    "summaryCasual": "NZ 8% Casual Holiday Pay Estimate\nBase: NZ${rate}/h × {hrs}h = NZ${base}\n+8% Holiday Pay: NZ${eight}\nTotal Gross: NZ${total} (Effective NZ${eff}/h)",
+    "summaryPublic": "NZ Public Holiday Pay Estimate (1.5×)\nRate: NZ${rate}/h × {hrs}h × 1.5 = NZ${pay}\nAlternative Day: {altText}"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+const NZ_CONSTANTS = Object.freeze({
+  MIN_WAGE_2025: 23.50,
+  MIN_WAGE_2026: 23.95,
+  TRAINING_WAGE_2025: 18.80,
+  TRAINING_WAGE_2026: 19.16,
+  ANNUAL_WEEKS: 4,
+  HOLIDAY_RATE_8PCT: 0.08,
+  PUBLIC_HOLIDAY_MULT: 1.5,
+  PUBLIC_HOLIDAYS_PER_YEAR: 12
+});
+
+function clampNum(val, min, max, fallback) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+function normalizeConfig(raw = {}) {
+  const mode = ['final', 'casual', 'public'].includes(raw.mode) ? raw.mode : 'final';
+  const tenure = raw.tenure === 'under12' ? 'under12' : 'over12';
+  return {
+    schemaVersion: 1,
+    mode,
+    tenure,
+    owpWeekly: Math.round(clampNum(raw.owpWeekly, 0, 50000, 1200) * 100) / 100,
+    gross12m: Math.round(clampNum(raw.gross12m, 0, 2500000, 65000) * 100) / 100,
+    daysPerWeek: Math.round(clampNum(raw.daysPerWeek, 1, 7, 5)),
+    entitledWeeks: Math.round(clampNum(raw.entitledWeeks, 0, 52, 2.0) * 100) / 100,
+    grossSinceAnniv: Math.round(clampNum(raw.grossSinceAnniv, 0, 1000000, 18000) * 100) / 100,
+    altDays: Math.round(clampNum(raw.altDays, 0, 60, 1) * 10) / 10,
+    advanceOrPaid: Math.round(clampNum(raw.advanceOrPaid, 0, 500000, 0) * 100) / 100,
+    includeEntitledIn8Pct: typeof raw.includeEntitledIn8Pct === 'boolean' ? raw.includeEntitledIn8Pct : true,
+    hourlyRate: Math.round(clampNum(raw.hourlyRate, 0, 1000, 28) * 100) / 100,
+    hoursWorked: Math.round(clampNum(raw.hoursWorked, 0, 500, 20) * 100) / 100,
+    pubHours: Math.round(clampNum(raw.pubHours, 0, 24, 8) * 100) / 100,
+    usualDayHours: Math.round(clampNum(raw.usualDayHours, 0.5, 24, 8) * 100) / 100,
+    isOwd: typeof raw.isOwd === 'boolean' ? raw.isOwd : true
+  };
+}
+
+function computeFinalPay(rawConfig) {
+  const cfg = normalizeConfig(rawConfig);
+  const aweWeekly = cfg.gross12m / 52;
+  const appliedWeekly = Math.max(cfg.owpWeekly, aweWeekly);
+  const rateSource = cfg.owpWeekly >= aweWeekly ? 'owp' : 'awe';
+  const dailyRate = cfg.owpWeekly / cfg.daysPerWeek;
+  const altDayPayout = cfg.altDays * dailyRate;
+  const entitledPayout = cfg.tenure === 'over12' ? cfg.entitledWeeks * appliedWeekly : 0;
+
+  // Under NZ Holidays Act s.25(2), gross earnings for final 8% include entitled leave & alt-day payouts.
+  const statutoryAddition = cfg.includeEntitledIn8Pct ? (entitledPayout + altDayPayout) : 0;
+  const eightPctBase = cfg.grossSinceAnniv + statutoryAddition;
+  const eightPctGross = eightPctBase * NZ_CONSTANTS.HOLIDAY_RATE_8PCT;
+
+  const grossBeforeDeduction = entitledPayout + eightPctGross + altDayPayout;
+  const totalPayout = Math.max(0, grossBeforeDeduction - cfg.advanceOrPaid);
+  const fourWeekValue = NZ_CONSTANTS.ANNUAL_WEEKS * appliedWeekly;
+
+  return {
+    config: cfg,
+    owpWeekly: cfg.owpWeekly,
+    aweWeekly,
+    appliedWeekly,
+    rateSource,
+    dailyRate,
+    entitledPayout,
+    altDayPayout,
+    eightPctBase,
+    eightPctGross,
+    deduction: cfg.advanceOrPaid,
+    grossBeforeDeduction,
+    totalPayout,
+    fourWeekValue
+  };
+}
+
+function computeCasual8Pct(rawConfig) {
+  const cfg = normalizeConfig(rawConfig);
+  const basePay = cfg.hourlyRate * cfg.hoursWorked;
+  const holidayPay8Pct = basePay * NZ_CONSTANTS.HOLIDAY_RATE_8PCT;
+  const totalGross = basePay + holidayPay8Pct;
+  const effectiveHourly = cfg.hourlyRate * (1 + NZ_CONSTANTS.HOLIDAY_RATE_8PCT);
+  const below2025Min = cfg.hourlyRate > 0 && cfg.hourlyRate < NZ_CONSTANTS.MIN_WAGE_2025;
+  const below2026Min = cfg.hourlyRate > 0 && cfg.hourlyRate < NZ_CONSTANTS.MIN_WAGE_2026;
+  return {
+    config: cfg,
+    basePay,
+    holidayPay8Pct,
+    totalGross,
+    effectiveHourly,
+    below2025Min,
+    below2026Min
+  };
+}
+
+function computePublicHoliday(rawConfig) {
+  const cfg = normalizeConfig(rawConfig);
+  const basePay = cfg.hourlyRate * cfg.pubHours;
+  const timeAndHalfPay = cfg.hourlyRate * NZ_CONSTANTS.PUBLIC_HOLIDAY_MULT * cfg.pubHours;
+  const premiumExtra = timeAndHalfPay - basePay;
+  const altDaysEarned = cfg.isOwd && cfg.pubHours > 0 ? 1 : 0;
+  const altDayValue = altDaysEarned ? cfg.hourlyRate * cfg.usualDayHours : 0;
+  const combinedValue = timeAndHalfPay + altDayValue;
+  const effectiveHourly = cfg.hourlyRate * NZ_CONSTANTS.PUBLIC_HOLIDAY_MULT;
+  return {
+    config: cfg,
+    basePay,
+    timeAndHalfPay,
+    premiumExtra,
+    altDaysEarned,
+    altDayValue,
+    combinedValue,
+    effectiveHourly
+  };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    NZ_CONSTANTS,
+    normalizeConfig,
+    computeFinalPay,
+    computeCasual8Pct,
+    computePublicHoliday
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const storageKey = 'nz-holiday-pay.language';
+const stateKey = 'nz-holiday-pay.state.v1';
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+const DEFAULT_STATE = Object.freeze({
+  schemaVersion: 1,
+  mode: 'final',
+  tenure: 'over12',
+  owpWeekly: 1200,
+  gross12m: 65000,
+  daysPerWeek: 5,
+  entitledWeeks: 2,
+  grossSinceAnniv: 18000,
+  altDays: 1,
+  advanceOrPaid: 0,
+  includeEntitledIn8Pct: true,
+  hourlyRate: 28,
+  hoursWorked: 20,
+  pubHours: 8,
+  usualDayHours: 8,
+  isOwd: true
+});
+
+let state = loadState();
+let lastUndoSnapshot = null;
+let toastTimer = 0;
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
+  const durationMs = options.durationMs ?? 1800;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (options.canUndo && undoBtn) {
+    undoBtn.hidden = false;
+    toast.classList.add('has-action');
+  } else if (undoBtn) {
+    undoBtn.hidden = true;
+    toast.classList.remove('has-action');
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show', 'has-action');
+    if (undoBtn) undoBtn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('archive:nz-holiday-pay:v001:' + stateKey);
+    if (!raw) return normalizeConfig(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
+    return normalizeConfig(parsed);
+  } catch {
+    return normalizeConfig(DEFAULT_STATE);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('archive:nz-holiday-pay:v001:' + stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+  } catch {
+    // Ignore storage quota or private mode restrictions cleanly.
+  }
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:nz-holiday-pay:v001:' + storageKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function fmtMoney(n) {
+  return Number(n).toLocaleString('en-NZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function fmtNzd(n) {
+  return 'NZ$' + fmtMoney(n);
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  el('appTitle').textContent = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  const moreApps = el('moreApps');
+  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'nz-holiday-pay', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem('archive:nz-holiday-pay:v001:' + storageKey, choice);
+    else localStorage.removeItem('archive:nz-holiday-pay:v001:' + storageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+const shareBtn = el('share');
+if (shareBtn) {
+  shareBtn.onclick = async () => {
+    const code = currentLang();
+    const t = messages[code];
+    const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+    const title = document.title;
+    const summary = url ? `${title} — ${url}` : title;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share(url ? { title, text: title, url } : { title, text: title });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(summary);
+        showToast(t.shareCopied);
+        return;
+      } catch {}
+    }
+    try {
+      const area = document.createElement('textarea');
+      area.value = summary;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.select();
+      const ok = document.execCommand('copy');
+      area.remove();
+      showToast(ok ? t.shareCopied : t.shareFailed);
+    } catch {
+      showToast(t.shareFailed);
+    }
+  };
+}
+
+function svgEl(tag, attrs = {}, text = '') {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  if (text) node.textContent = text;
+  return node;
+}
+
+function renderBarChart(rows) {
+  const svg = el('comparisonSvg');
+  if (!svg) return;
+  const W = 640;
+  const H = 138;
+  const left = 138;
+  const right = 112;
+  const barW = W - left - right;
+  const maxVal = Math.max(1, ...rows.map(r => r.value));
+  const nodes = [];
+
+  rows.forEach((row, idx) => {
+    const y = 16 + idx * 40;
+    const w = Math.max(row.value > 0 ? 4 : 0, (row.value / maxVal) * barW);
+    nodes.push(svgEl('text', {
+      x: left - 10, y: y + 17,
+      'text-anchor': 'end', fill: '#5b665e', 'font-size': 12.5, 'font-weight': 600
+    }, row.label));
+    nodes.push(svgEl('rect', {
+      x: left, y, width: barW, height: 24, rx: 6,
+      fill: '#ebe8dd'
+    }));
+    if (w > 0) {
+      nodes.push(svgEl('rect', {
+        x: left, y, width: w, height: 24, rx: 6,
+        fill: row.accent ? '#2f5746' : row.warn ? '#9a5b13' : '#96a097'
+      }));
+    }
+    nodes.push(svgEl('text', {
+      x: left + barW + 10, y: y + 17,
+      'text-anchor': 'start', fill: row.accent ? '#2f5746' : '#252f28',
+      'font-size': 12.5, 'font-weight': 700
+    }, fmtNzd(row.value)));
+  });
+
+  svg.replaceChildren(...nodes);
+}
+
+function syncInputValue(id, value) {
+  const input = el(id);
+  if (input && document.activeElement !== input) input.value = String(value);
+}
+
+function render() {
+  const code = currentLang();
+  const t = messages[code];
+  state = normalizeConfig(state);
+
+  for (const btn of document.querySelectorAll('[data-mode]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.mode === state.mode));
+  }
+  el('panelFinal').hidden = state.mode !== 'final';
+  el('panelCasual').hidden = state.mode !== 'casual';
+  el('panelPublic').hidden = state.mode !== 'public';
+
+  el('s25Toggle').checked = state.includeEntitledIn8Pct;
+
+  const pill = el('statusPill');
+
+  if (state.mode === 'final') {
+    const res = computeFinalPay(state);
+    el('heroLabel').textContent = t.heroLabelFinal;
+    el('heroValue').textContent = fmtNzd(res.totalPayout);
+
+    if (state.tenure === 'under12') {
+      pill.dataset.status = 'warn';
+      pill.textContent = t.statusUnder12;
+      el('heroSub').textContent = t.heroSubFinalUnder12.replace('{alt}', String(state.altDays));
+    } else {
+      pill.dataset.status = 'safe';
+      if (res.owpWeekly > res.aweWeekly) pill.textContent = t.statusOwpWins;
+      else if (res.aweWeekly > res.owpWeekly) pill.textContent = t.statusAweWins;
+      else pill.textContent = t.statusEqualRate;
+      el('heroSub').textContent = t.heroSubFinalOver12
+        .replace('{rate}', fmtMoney(res.appliedWeekly))
+        .replace('{source}', res.rateSource.toUpperCase())
+        .replace('{alt}', String(state.altDays));
+    }
+
+    el('heroFootLabel').textContent = t.heroFootFinalLabel;
+    el('heroFootValue').textContent = fmtNzd(res.fourWeekValue);
+
+    for (const btn of document.querySelectorAll('[data-tenure]')) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.tenure === state.tenure));
+    }
+    for (const btn of document.querySelectorAll('[data-dpw]')) {
+      btn.setAttribute('aria-pressed', String(Number(btn.dataset.dpw) === state.daysPerWeek));
+    }
+
+    el('entitledWeeksField').hidden = state.tenure === 'under12';
+    el('grossSinceLabel').textContent = state.tenure === 'under12' ? t.grossSinceStartLabel : t.grossSinceAnnivLabel;
+    el('aweHint').textContent = t.aweHint.replace('{awe}', fmtMoney(res.aweWeekly));
+
+    syncInputValue('owpWeekly', state.owpWeekly);
+    syncInputValue('gross12m', state.gross12m);
+    syncInputValue('entitledWeeks', state.entitledWeeks);
+    syncInputValue('grossSinceAnniv', state.grossSinceAnniv);
+    syncInputValue('altDays', state.altDays);
+    syncInputValue('advanceOrPaid', state.advanceOrPaid);
+
+    el('chartTitle').textContent = t.chartTitleFinal;
+    renderBarChart([
+      { label: 'OWP / week', value: res.owpWeekly, accent: state.tenure === 'over12' && res.rateSource === 'owp' },
+      { label: 'AWE / week', value: res.aweWeekly, accent: state.tenure === 'over12' && res.rateSource === 'awe' },
+      { label: 'Final payout', value: res.totalPayout, accent: true }
+    ]);
+
+    el('bd1Label').textContent = t.bd1Final;
+    el('bd1Value').textContent = fmtNzd(res.entitledPayout);
+    el('bd2Label').textContent = t.bd2Final;
+    el('bd2Value').textContent = fmtNzd(res.eightPctGross);
+    el('bd3Label').textContent = t.bd3Final;
+    el('bd3Value').textContent = fmtNzd(res.altDayPayout);
+    el('bd4Label').textContent = t.bd4Final;
+    el('bd4Value').textContent = res.deduction > 0 ? '−' + fmtNzd(res.deduction) : fmtNzd(0);
+  } else if (state.mode === 'casual') {
+    const res = computeCasual8Pct(state);
+    el('heroLabel').textContent = t.heroLabelCasual;
+    el('heroValue').textContent = fmtNzd(res.totalGross);
+    el('heroSub').textContent = t.heroSubCasual
+      .replace('{eff}', fmtMoney(res.effectiveHourly))
+      .replace('{base}', fmtMoney(state.hourlyRate));
+
+    if (res.below2025Min) {
+      pill.dataset.status = 'warn';
+      pill.textContent = t.statusBelowMin25;
+    } else if (res.below2026Min) {
+      pill.dataset.status = 'warn';
+      pill.textContent = t.statusBelowMin26;
+    } else {
+      pill.dataset.status = 'safe';
+      pill.textContent = t.statusCasualOk;
+    }
+
+    el('heroFootLabel').textContent = t.heroFootCasualLabel;
+    el('heroFootValue').textContent = fmtNzd(res.holidayPay8Pct);
+
+    syncInputValue('casualRate', state.hourlyRate);
+    syncInputValue('casualHours', state.hoursWorked);
+
+    for (const btn of document.querySelectorAll('[data-rate-preset]')) {
+      btn.setAttribute('aria-pressed', String(Number(btn.dataset.ratePreset) === state.hourlyRate));
+    }
+
+    el('chartTitle').textContent = t.chartTitleCasual;
+    renderBarChart([
+      { label: 'Base wages', value: res.basePay, accent: false },
+      { label: '+8% Holiday pay', value: res.holidayPay8Pct, warn: true },
+      { label: 'Total gross', value: res.totalGross, accent: true }
+    ]);
+
+    el('bd1Label').textContent = t.bd1Casual;
+    el('bd1Value').textContent = fmtNzd(res.basePay);
+    el('bd2Label').textContent = t.bd2Casual;
+    el('bd2Value').textContent = fmtNzd(res.holidayPay8Pct);
+    el('bd3Label').textContent = t.bd3Casual;
+    el('bd3Value').textContent = fmtNzd(res.effectiveHourly) + '/h';
+    el('bd4Label').textContent = t.bd4Casual;
+    el('bd4Value').textContent = fmtNzd(res.basePay * (4 / 52));
+  } else {
+    const res = computePublicHoliday(state);
+    el('heroLabel').textContent = t.heroLabelPublic;
+    el('heroValue').textContent = fmtNzd(res.timeAndHalfPay);
+
+    if (res.altDaysEarned) {
+      pill.dataset.status = 'safe';
+      pill.textContent = t.statusPubAlt;
+      el('heroSub').textContent = t.heroSubPublicAlt
+        .replace('{val}', fmtMoney(res.altDayValue))
+        .replace('{h}', String(state.usualDayHours));
+    } else {
+      pill.dataset.status = 'muted';
+      pill.textContent = t.statusPubNoAlt;
+      el('heroSub').textContent = t.heroSubPublicNoAlt;
+    }
+
+    el('heroFootLabel').textContent = t.heroFootPublicLabel;
+    el('heroFootValue').textContent = fmtNzd(res.combinedValue);
+
+    el('usualDayField').hidden = !state.isOwd;
+    for (const btn of document.querySelectorAll('[data-owd]')) {
+      btn.setAttribute('aria-pressed', String((btn.dataset.owd === 'true') === state.isOwd));
+    }
+    for (const btn of document.querySelectorAll('[data-pub-preset]')) {
+      btn.setAttribute('aria-pressed', String(Number(btn.dataset.pubPreset) === state.hourlyRate));
+    }
+
+    syncInputValue('pubRate', state.hourlyRate);
+    syncInputValue('pubHours', state.pubHours);
+    syncInputValue('usualDayHours', state.usualDayHours);
+
+    el('chartTitle').textContent = t.chartTitlePublic;
+    renderBarChart([
+      { label: '1.0× Base', value: res.basePay, accent: false },
+      { label: '1.5× Worked', value: res.timeAndHalfPay, accent: true },
+      { label: 'Pay + Alt. day', value: res.combinedValue, accent: res.altDaysEarned > 0 }
+    ]);
+
+    el('bd1Label').textContent = t.bd1Public;
+    el('bd1Value').textContent = fmtNzd(res.basePay);
+    el('bd2Label').textContent = t.bd2Public;
+    el('bd2Value').textContent = fmtNzd(res.premiumExtra);
+    el('bd3Label').textContent = t.bd3Public;
+    el('bd3Value').textContent = fmtNzd(res.timeAndHalfPay);
+    el('bd4Label').textContent = t.bd4Public;
+    el('bd4Value').textContent = res.altDaysEarned ? fmtNzd(res.altDayValue) : 'NZ$0.00';
+  }
+}
+
+function patchState(partial) {
+  state = normalizeConfig({ ...state, ...partial });
+  saveState();
+  render();
+}
+
+for (const btn of document.querySelectorAll('[data-mode]')) {
+  btn.onclick = () => patchState({ mode: btn.dataset.mode });
+}
+for (const btn of document.querySelectorAll('[data-tenure]')) {
+  btn.onclick = () => patchState({ tenure: btn.dataset.tenure });
+}
+for (const btn of document.querySelectorAll('[data-dpw]')) {
+  btn.onclick = () => patchState({ daysPerWeek: Number(btn.dataset.dpw) });
+}
+for (const btn of document.querySelectorAll('[data-rate-preset]')) {
+  btn.onclick = () => patchState({ hourlyRate: Number(btn.dataset.ratePreset) });
+}
+for (const btn of document.querySelectorAll('[data-pub-preset]')) {
+  btn.onclick = () => patchState({ hourlyRate: Number(btn.dataset.pubPreset) });
+}
+for (const btn of document.querySelectorAll('[data-owd]')) {
+  btn.onclick = () => patchState({ isOwd: btn.dataset.owd === 'true' });
+}
+
+el('s25Toggle').onchange = () => patchState({ includeEntitledIn8Pct: el('s25Toggle').checked });
+
+function wireNumberField(inputId, downId, upId, key, step, min = 0) {
+  const input = el(inputId);
+  el(downId).onclick = () => patchState({ [key]: Math.max(min, state[key] - step) });
+  el(upId).onclick = () => patchState({ [key]: state[key] + step });
+  input.oninput = () => {
+    const v = Number(input.value);
+    if (Number.isFinite(v) && v >= min) patchState({ [key]: v });
+  };
+  input.onblur = () => { input.value = String(state[key]); };
+}
+
+wireNumberField('owpWeekly', 'owpDown', 'owpUp', 'owpWeekly', 50, 0);
+wireNumberField('gross12m', 'gross12mDown', 'gross12mUp', 'gross12m', 1000, 0);
+wireNumberField('entitledWeeks', 'weeksDown', 'weeksUp', 'entitledWeeks', 0.5, 0);
+wireNumberField('grossSinceAnniv', 'annivDown', 'annivUp', 'grossSinceAnniv', 500, 0);
+wireNumberField('altDays', 'altDown', 'altUp', 'altDays', 1, 0);
+wireNumberField('advanceOrPaid', 'advDown', 'advUp', 'advanceOrPaid', 200, 0);
+wireNumberField('casualRate', 'casualRateDown', 'casualRateUp', 'hourlyRate', 1, 0);
+wireNumberField('casualHours', 'casualHoursDown', 'casualHoursUp', 'hoursWorked', 2, 0);
+wireNumberField('pubRate', 'pubRateDown', 'pubRateUp', 'hourlyRate', 1, 0);
+wireNumberField('pubHours', 'pubHoursDown', 'pubHoursUp', 'pubHours', 1, 0);
+wireNumberField('usualDayHours', 'usualDown', 'usualUp', 'usualDayHours', 0.5, 0.5);
+
+el('copySummary').onclick = async () => {
+  const code = currentLang();
+  const t = messages[code];
+  let text = '';
+  if (state.mode === 'final') {
+    const res = computeFinalPay(state);
+    text = t.summaryFinal
+      .replace('{tenure}', state.tenure === 'over12' ? t.tenureOver12 : t.tenureUnder12)
+      .replace('{owp}', fmtMoney(res.owpWeekly))
+      .replace('{awe}', fmtMoney(res.aweWeekly))
+      .replace('{applied}', fmtMoney(res.appliedWeekly))
+      .replace('{wks}', String(state.entitledWeeks))
+      .replace('{entitled}', fmtMoney(res.entitledPayout))
+      .replace('{eight}', fmtMoney(res.eightPctGross))
+      .replace('{alt}', String(state.altDays))
+      .replace('{altPay}', fmtMoney(res.altDayPayout))
+      .replace('{total}', fmtMoney(res.totalPayout));
+  } else if (state.mode === 'casual') {
+    const res = computeCasual8Pct(state);
+    text = t.summaryCasual
+      .replace('{rate}', fmtMoney(state.hourlyRate))
+      .replace('{hrs}', String(state.hoursWorked))
+      .replace('{base}', fmtMoney(res.basePay))
+      .replace('{eight}', fmtMoney(res.holidayPay8Pct))
+      .replace('{total}', fmtMoney(res.totalGross))
+      .replace('{eff}', fmtMoney(res.effectiveHourly));
+  } else {
+    const res = computePublicHoliday(state);
+    text = t.summaryPublic
+      .replace('{rate}', fmtMoney(state.hourlyRate))
+      .replace('{hrs}', String(state.pubHours))
+      .replace('{pay}', fmtMoney(res.timeAndHalfPay))
+      .replace('{altText}', res.altDaysEarned ? `+1 paid day (approx. NZ$${fmtMoney(res.altDayValue)})` : 'None (not OWD)');
+  }
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      showToast(t.copied);
+    } else {
+      showToast(t.copyFallback);
+    }
+  } catch {
+    showToast(t.copyFallback);
+  }
+};
+
+el('resetBtn').onclick = () => {
+  lastUndoSnapshot = { ...state };
+  state = normalizeConfig(DEFAULT_STATE);
+  saveState();
+  render();
+  showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
+};
+
+undoBtn.onclick = () => {
+  if (!lastUndoSnapshot) return;
+  state = normalizeConfig(lastUndoSnapshot);
+  lastUndoSnapshot = null;
+  saveState();
+  render();
+  clearTimeout(toastTimer);
+  toast.classList.remove('show', 'has-action');
+  undoBtn.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+};
+
+// Global keyboard shortcut '?' to open Help when not typing in an input
+document.addEventListener('keydown', event => {
+  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!dialog.open) {
+      event.preventDefault();
+      dialog.showModal();
+    }
+  }
+});
+
+// Global error boundary fallback
+window.addEventListener('error', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+window.addEventListener('unhandledrejection', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+
+translate();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'nz-holiday-pay-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
