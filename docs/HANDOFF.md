@@ -48,3 +48,11 @@ node C:\projects\webApp\webapp-kit\tools\concurrency-gate.mjs release-slot <slot
 ## 已知限制與下一步
 - 實機結果為稅前 Gross 預估，實際實領需另依 IRD 稅碼扣除 PAYE、ACC 與 KiwiSaver。
 - 待「GH 發布員」完成建倉推送與公開目錄上架；日後轉正（移除 `Beta`）前需補齊 5 角色黑盒假人驗貨（Persona QA）與視需要擴充 18 語系 UI。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-27T00:02:25.424Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/nz-holiday-pay（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/nz-holiday-pay/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs nz-holiday-pay --sync --queue` 投遞至 `webApps` 待合批收錄。
