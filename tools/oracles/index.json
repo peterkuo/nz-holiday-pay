@@ -1,0 +1,1551 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "nz-holiday-pay",
+  "r230Probes": {
+    "amount": {
+      "basis": "NZ-HA2003-AMOUNT-001: NZD 2-decimal unsigned money rejecting malformed grouping and negatives",
+      "digits": 2,
+      "decimal": ".",
+      "allowGrouping": true,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "max": "250000000",
+      "grouped": [
+        "1,250.50",
+        125050
+      ],
+      "extra": [
+        [
+          "23.95",
+          2395
+        ],
+        [
+          "23.955",
+          null
+        ],
+        [
+          "1,25.00",
+          null
+        ],
+        [
+          "-100",
+          null
+        ],
+        [
+          "2500000.00",
+          250000000
+        ],
+        [
+          "2500000.01",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "owpWeeklyField": {
+        "basis": "NZ-HA2003-FIELD-OWP: Invalid owpWeekly retracts totalPayoutCents and recovers cleanly",
+        "field": "owpWeekly",
+        "outputId": "totalPayoutCents",
+        "valid": [
+          "1200.00",
+          439920
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "1,200.00",
+            null
+          ],
+          [
+            "1200.123",
+            null
+          ],
+          [
+            "50000.01",
+            null
+          ],
+          [
+            "0.00",
+            414000
+          ],
+          [
+            "1200.00",
+            439920
+          ]
+        ]
+      },
+      "pubHoursField": {
+        "basis": "NZ-HA2003-FIELD-PUBHOURS: Invalid pubHours retracts pubTimeAndHalfCents and recovers cleanly",
+        "field": "pubHours",
+        "outputId": "pubTimeAndHalfCents",
+        "valid": [
+          "8.00",
+          33600
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-0.5",
+            null
+          ],
+          [
+            "24.01",
+            null
+          ],
+          [
+            "8.125",
+            null
+          ],
+          [
+            "0.00",
+            0
+          ],
+          [
+            "8.00",
+            33600
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "owpAweCrossover": {
+        "basis": "NZ-HA2003-OWP-AWE-CROSSOVER: OWP wins when OWP*52 >= gross12m (exact at 62,400)",
+        "field": "gross12m",
+        "outputId": "isOwpWinning",
+        "before": [
+          "62399.99",
+          true
+        ],
+        "at": [
+          "62400.00",
+          true
+        ],
+        "after": [
+          "62400.01",
+          false
+        ]
+      },
+      "minWage2026Threshold": {
+        "basis": "NZ-MINWAGE-2026: Adult minimum wage $23.95 effective 1 Apr 2026",
+        "field": "hourlyRate",
+        "outputId": "below2026Min",
+        "before": [
+          "23.94",
+          true
+        ],
+        "at": [
+          "23.95",
+          false
+        ],
+        "after": [
+          "23.96",
+          false
+        ]
+      },
+      "pubHoursZeroAltDay": {
+        "basis": "NZ-HA2003-PUB-ZERO-OWD: Working 0.00h on OWD grants 0 alt days; 0.01h grants 1",
+        "field": "pubHours",
+        "outputId": "pubAltDaysEarned",
+        "before": [
+          {
+            "pubHours": "0.00",
+            "isOwd": true
+          },
+          0
+        ],
+        "at": [
+          {
+            "pubHours": "0.01",
+            "isOwd": true
+          },
+          1
+        ],
+        "after": [
+          {
+            "pubHours": "8.00",
+            "isOwd": true
+          },
+          1
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "NZ-LAW-01-CASUAL-1000-8PCT",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "casual",
+        "tenure": "under12",
+        "owpWeekly": "1200.00",
+        "gross12m": "65000.00",
+        "daysPerWeek": "5",
+        "entitledWeeks": "2.00",
+        "grossSinceAnniv": "1000.00",
+        "altDays": "0.0",
+        "advanceOrPaid": "0.00",
+        "includeEntitledIn8Pct": true,
+        "hourlyRate": "25.00",
+        "hoursWorked": "40.00",
+        "pubHours": "8.00",
+        "usualDayHours": "8.00",
+        "isOwd": true
+      },
+      "expected": {
+        "casualBasePayCents": "100000",
+        "casualHolidayPay8PctCents": "8000",
+        "casualTotalGrossCents": "108000",
+        "eightPctGrossCents": "8000"
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 1: Casual gross NZ$1,000 -> 8% NZ$80 -> NZ$1,080 — 25*40=1000.00; 8%=80.00; total=1080.00"
+      ]
+    },
+    {
+      "id": "NZ-LAW-02-TERM-6M-30000-8PCT",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "final",
+        "tenure": "under12",
+        "owpWeekly": "1200.00",
+        "gross12m": "65000.00",
+        "daysPerWeek": "5",
+        "entitledWeeks": "2.00",
+        "grossSinceAnniv": "30000.00",
+        "altDays": "0.0",
+        "advanceOrPaid": "0.00",
+        "includeEntitledIn8Pct": true,
+        "hourlyRate": "28.00",
+        "hoursWorked": "20.00",
+        "pubHours": "8.00",
+        "usualDayHours": "8.00",
+        "isOwd": true
+      },
+      "expected": {
+        "entitledPayoutCents": "0",
+        "eightPctBaseCents": "3000000",
+        "eightPctGrossCents": "240000",
+        "totalPayoutCents": "240000"
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 2: Termination at 6m, gross NZ$30,000 -> 8% NZ$2,400 — 30000*0.08=2400.00"
+      ]
+    },
+    {
+      "id": "NZ-LAW-03-PUB-8H-30-OWD",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "public",
+        "tenure": "over12",
+        "owpWeekly": "1200.00",
+        "gross12m": "65000.00",
+        "daysPerWeek": "5",
+        "entitledWeeks": "2.00",
+        "grossSinceAnniv": "18000.00",
+        "altDays": "1.0",
+        "advanceOrPaid": "0.00",
+        "includeEntitledIn8Pct": true,
+        "hourlyRate": "30.00",
+        "hoursWorked": "20.00",
+        "pubHours": "8.00",
+        "usualDayHours": "8.00",
+        "isOwd": true
+      },
+      "expected": {
+        "pubBasePayCents": "24000",
+        "pubTimeAndHalfCents": "36000",
+        "pubPremiumExtraCents": "12000",
+        "pubAltDaysEarned": "1",
+        "pubAltDayValueCents": "24000",
+        "pubCombinedValueCents": "60000"
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 3: Public holiday 8h @ $30 OWD -> $360 + 1 alt day — 30*8*1.5=360.00 + 30*8=240.00 = 600.00"
+      ]
+    },
+    {
+      "id": "NZ-LAW-04-PUB-8H-30-NON-OWD",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "public",
+        "tenure": "over12",
+        "owpWeekly": "1200.00",
+        "gross12m": "65000.00",
+        "daysPerWeek": "5",
+        "entitledWeeks": "2.00",
+        "grossSinceAnniv": "18000.00",
+        "altDays": "1.0",
+        "advanceOrPaid": "0.00",
+        "includeEntitledIn8Pct": true,
+        "hourlyRate": "30.00",
+        "hoursWorked": "20.00",
+        "pubHours": "8.00",
+        "usualDayHours": "8.00",
+        "isOwd": false
+      },
+      "expected": {
+        "pubTimeAndHalfCents": "36000",
+        "pubAltDaysEarned": "0",
+        "pubAltDayValueCents": "0",
+        "pubCombinedValueCents": "36000"
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 4: Public holiday 8h @ $30 non-OWD -> $360 + 0 alt day — 30*8*1.5=360.00; not OWD => 0 alt day"
+      ]
+    },
+    {
+      "id": "NZ-LAW-05-ANNUAL-LEAVE-4WKS",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "final",
+        "tenure": "over12",
+        "owpWeekly": "1200.00",
+        "gross12m": "62400.00",
+        "daysPerWeek": "5",
+        "entitledWeeks": "2.00",
+        "grossSinceAnniv": "18000.00",
+        "altDays": "1.0",
+        "advanceOrPaid": "0.00",
+        "includeEntitledIn8Pct": true,
+        "hourlyRate": "28.00",
+        "hoursWorked": "20.00",
+        "pubHours": "8.00",
+        "usualDayHours": "8.00",
+        "isOwd": true
+      },
+      "expected": {
+        "annualLeaveWeeks": "4",
+        "fourWeekValueCents": "480000"
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 5: 12m+ permanent -> 4 weeks statutory annual leave — 4 weeks * $1200 = $4800.00"
+      ]
+    },
+    {
+      "id": "NZ-FINAL-DEFAULT-AWE-WINS-S25-ON",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "final",
+        "tenure": "over12",
+        "owpWeekly": "1200.00",
+        "gross12m": "65000.00",
+        "daysPerWeek": "5",
+        "entitledWeeks": "2.00",
+        "grossSinceAnniv": "18000.00",
+        "altDays": "1.0",
+        "advanceOrPaid": "0.00",
+        "includeEntitledIn8Pct": true,
+        "hourlyRate": "28.00",
+        "hoursWorked": "20.00",
+        "pubHours": "8.00",
+        "usualDayHours": "8.00",
+        "isOwd": true
+      },
+      "expected": {
+        "aweWeeklyCents": "125000",
+        "appliedWeeklyCents": "125000",
+        "isOwpWinning": false,
+        "entitledPayoutCents": "250000",
+        "altDayPayoutCents": "24000",
+        "eightPctBaseCents": "2074000",
+        "eightPctGrossCents": "165920",
+        "totalPayoutCents": "439920",
+        "fourWeekValueCents": "500000"
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "Default Final Pay: AWE 1250 > OWP 1200, s.25 ON — ent=2500; alt=240; base=18000+2500+240=20740; 8%=1659.20; total=4399.20"
+      ]
+    },
+    {
+      "id": "NZ-FINAL-OWP-WINS-S25-OFF",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "final",
+        "tenure": "over12",
+        "owpWeekly": "1500.00",
+        "gross12m": "52000.00",
+        "daysPerWeek": "5",
+        "entitledWeeks": "1.00",
+        "grossSinceAnniv": "10000.00",
+        "altDays": "0.0",
+        "advanceOrPaid": "500.00",
+        "includeEntitledIn8Pct": false,
+        "hourlyRate": "28.00",
+        "hoursWorked": "20.00",
+        "pubHours": "8.00",
+        "usualDayHours": "8.00",
+        "isOwd": true
+      },
+      "expected": {
+        "aweWeeklyCents": "100000",
+        "appliedWeeklyCents": "150000",
+        "isOwpWinning": true,
+        "entitledPayoutCents": "150000",
+        "eightPctBaseCents": "1000000",
+        "eightPctGrossCents": "80000",
+        "totalPayoutCents": "180000"
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "Final Pay: OWP 1500 > AWE 1000, s.25 OFF, deduction 500 — 1500+800-500=1800.00"
+      ]
+    },
+    {
+      "id": "NZ-FINAL-DEDUCTION-FLOOR-ZERO",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "final",
+        "tenure": "under12",
+        "owpWeekly": "1000.00",
+        "gross12m": "65000.00",
+        "daysPerWeek": "5",
+        "entitledWeeks": "2.00",
+        "grossSinceAnniv": "2000.00",
+        "altDays": "0.0",
+        "advanceOrPaid": "9999.00",
+        "includeEntitledIn8Pct": true,
+        "hourlyRate": "28.00",
+        "hoursWorked": "20.00",
+        "pubHours": "8.00",
+        "usualDayHours": "8.00",
+        "isOwd": true
+      },
+      "expected": {
+        "entitledPayoutCents": "0",
+        "eightPctGrossCents": "16000",
+        "grossBeforeDeductionCents": "16000",
+        "totalPayoutCents": "0"
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "Final Pay: deduction > gross floors at NZ$0.00 — max(0, 160-9999)=0.00"
+      ]
+    },
+    {
+      "id": "NZ-CASUAL-MIN-WAGE-2025-2026",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "casual",
+        "tenure": "over12",
+        "owpWeekly": "1200.00",
+        "gross12m": "65000.00",
+        "daysPerWeek": "5",
+        "entitledWeeks": "2.00",
+        "grossSinceAnniv": "18000.00",
+        "altDays": "1.0",
+        "advanceOrPaid": "0.00",
+        "includeEntitledIn8Pct": true,
+        "hourlyRate": "23.50",
+        "hoursWorked": "20.00",
+        "pubHours": "8.00",
+        "usualDayHours": "8.00",
+        "isOwd": true
+      },
+      "expected": {
+        "casualBasePayCents": "47000",
+        "casualHolidayPay8PctCents": "3760",
+        "casualTotalGrossCents": "50760",
+        "casualEffectiveHourlyCents": "2538",
+        "below2025Min": false,
+        "below2026Min": true
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "Casual 20h @ $23.50 (2025 min, below 2026 min) — 23.50*20=470; 8%=37.60; tot=507.60; eff=25.38"
+      ]
+    },
+    {
+      "id": "NZ-CASUAL-MIN-WAGE-2026-EXACT",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "casual",
+        "tenure": "over12",
+        "owpWeekly": "1200.00",
+        "gross12m": "65000.00",
+        "daysPerWeek": "5",
+        "entitledWeeks": "2.00",
+        "grossSinceAnniv": "18000.00",
+        "altDays": "1.0",
+        "advanceOrPaid": "0.00",
+        "includeEntitledIn8Pct": true,
+        "hourlyRate": "23.95",
+        "hoursWorked": "10.00",
+        "pubHours": "8.00",
+        "usualDayHours": "8.00",
+        "isOwd": true
+      },
+      "expected": {
+        "casualBasePayCents": "23950",
+        "casualHolidayPay8PctCents": "1916",
+        "casualTotalGrossCents": "25866",
+        "casualEffectiveHourlyCents": "2587",
+        "below2025Min": false,
+        "below2026Min": false
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "Casual 10h @ $23.95 (exact 2026 min) — 23.95*10=239.50; 8%=19.16; eff=23.95*1.08=25.866->25.87"
+      ]
+    },
+    {
+      "id": "NZ-CASUAL-BELOW-2025",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "casual",
+        "tenure": "over12",
+        "owpWeekly": "1200.00",
+        "gross12m": "65000.00",
+        "daysPerWeek": "5",
+        "entitledWeeks": "2.00",
+        "grossSinceAnniv": "18000.00",
+        "altDays": "1.0",
+        "advanceOrPaid": "0.00",
+        "includeEntitledIn8Pct": true,
+        "hourlyRate": "23.49",
+        "hoursWorked": "10.00",
+        "pubHours": "8.00",
+        "usualDayHours": "8.00",
+        "isOwd": true
+      },
+      "expected": {
+        "casualBasePayCents": "23490",
+        "casualHolidayPay8PctCents": "1879",
+        "casualTotalGrossCents": "25369",
+        "below2025Min": true,
+        "below2026Min": true
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "Casual @ $23.49 (below both 2025 and 2026 min) — 23.49*10=234.90; 8%=18.792->18.79; tot=253.69"
+      ]
+    },
+    {
+      "id": "NZ-CASUAL-ZERO-RATE",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "casual",
+        "tenure": "over12",
+        "owpWeekly": "1200.00",
+        "gross12m": "65000.00",
+        "daysPerWeek": "5",
+        "entitledWeeks": "2.00",
+        "grossSinceAnniv": "18000.00",
+        "altDays": "1.0",
+        "advanceOrPaid": "0.00",
+        "includeEntitledIn8Pct": true,
+        "hourlyRate": "0.00",
+        "hoursWorked": "10.00",
+        "pubHours": "8.00",
+        "usualDayHours": "8.00",
+        "isOwd": true
+      },
+      "expected": {
+        "casualBasePayCents": "0",
+        "casualTotalGrossCents": "0",
+        "below2025Min": false,
+        "below2026Min": false
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "Casual @ $0.00 does not trigger min wage warning — 0 rate => 0 pay, warnings false"
+      ]
+    },
+    {
+      "id": "NZ-CASUAL-ZERO-HOURS",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "casual",
+        "tenure": "over12",
+        "owpWeekly": "1200.00",
+        "gross12m": "65000.00",
+        "daysPerWeek": "5",
+        "entitledWeeks": "2.00",
+        "grossSinceAnniv": "18000.00",
+        "altDays": "1.0",
+        "advanceOrPaid": "0.00",
+        "includeEntitledIn8Pct": true,
+        "hourlyRate": "30.00",
+        "hoursWorked": "0.00",
+        "pubHours": "8.00",
+        "usualDayHours": "8.00",
+        "isOwd": true
+      },
+      "expected": {
+        "casualBasePayCents": "0",
+        "casualHolidayPay8PctCents": "0",
+        "casualTotalGrossCents": "0",
+        "casualAnnualEquivCents": "0"
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "Casual 0 hours worked -> $0.00 total — 0h => 0"
+      ]
+    },
+    {
+      "id": "NZ-CASUAL-FRACTIONAL-HOURS",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "casual",
+        "tenure": "over12",
+        "owpWeekly": "1200.00",
+        "gross12m": "65000.00",
+        "daysPerWeek": "5",
+        "entitledWeeks": "2.00",
+        "grossSinceAnniv": "18000.00",
+        "altDays": "1.0",
+        "advanceOrPaid": "0.00",
+        "includeEntitledIn8Pct": true,
+        "hourlyRate": "32.40",
+        "hoursWorked": "12.75",
+        "pubHours": "8.00",
+        "usualDayHours": "8.00",
+        "isOwd": true
+      },
+      "expected": {
+        "casualBasePayCents": "41310",
+        "casualHolidayPay8PctCents": "3305",
+        "casualTotalGrossCents": "44615",
+        "casualEffectiveHourlyCents": "3499"
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "Casual 12.75h @ $32.40 — 32.40*12.75=413.10; 8%=33.048->33.05; eff=34.992->34.99"
+      ]
+    },
+    {
+      "id": "NZ-CASUAL-TRAINING-WAGE-2026",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "casual",
+        "tenure": "over12",
+        "owpWeekly": "1200.00",
+        "gross12m": "65000.00",
+        "daysPerWeek": "5",
+        "entitledWeeks": "2.00",
+        "grossSinceAnniv": "18000.00",
+        "altDays": "1.0",
+        "advanceOrPaid": "0.00",
+        "includeEntitledIn8Pct": true,
+        "hourlyRate": "19.16",
+        "hoursWorked": "40.00",
+        "pubHours": "8.00",
+        "usualDayHours": "8.00",
+        "isOwd": true
+      },
+      "expected": {
+        "casualBasePayCents": "76640",
+        "casualHolidayPay8PctCents": "6131",
+        "casualTotalGrossCents": "82771",
+        "below2025Min": true,
+        "below2026Min": true
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "Casual 40h @ $19.16 (training rate, flags below adult min) — 19.16*40=766.40; 8%=61.312->61.31; tot=827.71"
+      ]
+    },
+    {
+      "id": "NZ-CASUAL-ANNUAL-EQUIV",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "casual",
+        "tenure": "over12",
+        "owpWeekly": "1200.00",
+        "gross12m": "65000.00",
+        "daysPerWeek": "5",
+        "entitledWeeks": "2.00",
+        "grossSinceAnniv": "18000.00",
+        "altDays": "1.0",
+        "advanceOrPaid": "0.00",
+        "includeEntitledIn8Pct": true,
+        "hourlyRate": "26.00",
+        "hoursWorked": "40.00",
+        "pubHours": "8.00",
+        "usualDayHours": "8.00",
+        "isOwd": true
+      },
+      "expected": {
+        "casualBasePayCents": "104000",
+        "casualHolidayPay8PctCents": "8320",
+        "casualTotalGrossCents": "112320",
+        "casualAnnualEquivCents": "8000"
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "Casual 40h @ $26.00 annual leave equiv (4/52) — 1040*4/52=80.00"
+      ]
+    },
+    {
+      "id": "NZ-PUB-6H-30-OWD",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "public",
+        "tenure": "over12",
+        "owpWeekly": "1200.00",
+        "gross12m": "65000.00",
+        "daysPerWeek": "5",
+        "entitledWeeks": "2.00",
+        "grossSinceAnniv": "18000.00",
+        "altDays": "1.0",
+        "advanceOrPaid": "0.00",
+        "includeEntitledIn8Pct": true,
+        "hourlyRate": "30.00",
+        "hoursWorked": "20.00",
+        "pubHours": "6.00",
+        "usualDayHours": "8.00",
+        "isOwd": true
+      },
+      "expected": {
+        "pubBasePayCents": "18000",
+        "pubTimeAndHalfCents": "27000",
+        "pubPremiumExtraCents": "9000",
+        "pubAltDaysEarned": "1",
+        "pubAltDayValueCents": "24000",
+        "pubCombinedValueCents": "51000"
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "Public holiday 6h @ $30 OWD, 8h RDP — 180+90=270; alt=240; comb=510"
+      ]
+    },
+    {
+      "id": "NZ-PUB-6H-30-NON-OWD",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "public",
+        "tenure": "over12",
+        "owpWeekly": "1200.00",
+        "gross12m": "65000.00",
+        "daysPerWeek": "5",
+        "entitledWeeks": "2.00",
+        "grossSinceAnniv": "18000.00",
+        "altDays": "1.0",
+        "advanceOrPaid": "0.00",
+        "includeEntitledIn8Pct": true,
+        "hourlyRate": "30.00",
+        "hoursWorked": "20.00",
+        "pubHours": "6.00",
+        "usualDayHours": "8.00",
+        "isOwd": false
+      },
+      "expected": {
+        "pubBasePayCents": "18000",
+        "pubTimeAndHalfCents": "27000",
+        "pubAltDaysEarned": "0",
+        "pubAltDayValueCents": "0",
+        "pubCombinedValueCents": "27000"
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "Public holiday 6h @ $30 non-OWD — not OWD => 0 alt day"
+      ]
+    },
+    {
+      "id": "NZ-PUB-ZERO-HOURS-OWD",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "public",
+        "tenure": "over12",
+        "owpWeekly": "1200.00",
+        "gross12m": "65000.00",
+        "daysPerWeek": "5",
+        "entitledWeeks": "2.00",
+        "grossSinceAnniv": "18000.00",
+        "altDays": "1.0",
+        "advanceOrPaid": "0.00",
+        "includeEntitledIn8Pct": true,
+        "hourlyRate": "28.00",
+        "hoursWorked": "20.00",
+        "pubHours": "0.00",
+        "usualDayHours": "8.00",
+        "isOwd": true
+      },
+      "expected": {
+        "pubBasePayCents": "0",
+        "pubTimeAndHalfCents": "0",
+        "pubPremiumExtraCents": "0",
+        "pubAltDaysEarned": "0",
+        "pubAltDayValueCents": "0",
+        "pubCombinedValueCents": "0"
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "Public holiday 0h worked on OWD -> 0 alt day — 0h worked => no alt day earned"
+      ]
+    },
+    {
+      "id": "NZ-PUB-MIN-WAGE-2026",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "public",
+        "tenure": "over12",
+        "owpWeekly": "1200.00",
+        "gross12m": "65000.00",
+        "daysPerWeek": "5",
+        "entitledWeeks": "2.00",
+        "grossSinceAnniv": "18000.00",
+        "altDays": "1.0",
+        "advanceOrPaid": "0.00",
+        "includeEntitledIn8Pct": true,
+        "hourlyRate": "23.95",
+        "hoursWorked": "20.00",
+        "pubHours": "8.00",
+        "usualDayHours": "8.00",
+        "isOwd": true
+      },
+      "expected": {
+        "pubBasePayCents": "19160",
+        "pubTimeAndHalfCents": "28740",
+        "pubPremiumExtraCents": "9580",
+        "pubAltDayValueCents": "19160",
+        "pubCombinedValueCents": "47900",
+        "pubEffectiveHourlyCents": "3593"
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "Public holiday 8h @ $23.95 OWD, 8h RDP — 23.95*8=191.60; 1.5x=287.40; eff=35.925->35.93"
+      ]
+    },
+    {
+      "id": "NZ-PUB-SHORT-SHIFT-LONG-RDP",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "public",
+        "tenure": "over12",
+        "owpWeekly": "1200.00",
+        "gross12m": "65000.00",
+        "daysPerWeek": "5",
+        "entitledWeeks": "2.00",
+        "grossSinceAnniv": "18000.00",
+        "altDays": "1.0",
+        "advanceOrPaid": "0.00",
+        "includeEntitledIn8Pct": true,
+        "hourlyRate": "34.00",
+        "hoursWorked": "20.00",
+        "pubHours": "2.50",
+        "usualDayHours": "7.50",
+        "isOwd": true
+      },
+      "expected": {
+        "pubBasePayCents": "8500",
+        "pubTimeAndHalfCents": "12750",
+        "pubPremiumExtraCents": "4250",
+        "pubAltDaysEarned": "1",
+        "pubAltDayValueCents": "25500",
+        "pubCombinedValueCents": "38250"
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "Public holiday 2.5h @ $34.00 OWD, 7.5h RDP — 2.5*34=85; 1.5x=127.50; alt=7.5*34=255; comb=382.50"
+      ]
+    },
+    {
+      "id": "NZ-PUB-MAX-24H",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "public",
+        "tenure": "over12",
+        "owpWeekly": "1200.00",
+        "gross12m": "65000.00",
+        "daysPerWeek": "5",
+        "entitledWeeks": "2.00",
+        "grossSinceAnniv": "18000.00",
+        "altDays": "1.0",
+        "advanceOrPaid": "0.00",
+        "includeEntitledIn8Pct": true,
+        "hourlyRate": "25.00",
+        "hoursWorked": "20.00",
+        "pubHours": "24.00",
+        "usualDayHours": "8.00",
+        "isOwd": false
+      },
+      "expected": {
+        "pubBasePayCents": "60000",
+        "pubTimeAndHalfCents": "90000",
+        "pubAltDaysEarned": "0",
+        "pubCombinedValueCents": "90000"
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "Public holiday max 24h @ $25.00 non-OWD — 24*25*1.5=900.00"
+      ]
+    },
+    {
+      "id": "NZ-PUB-ROUNDING-HALFUP",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "public",
+        "tenure": "over12",
+        "owpWeekly": "1200.00",
+        "gross12m": "65000.00",
+        "daysPerWeek": "5",
+        "entitledWeeks": "2.00",
+        "grossSinceAnniv": "18000.00",
+        "altDays": "1.0",
+        "advanceOrPaid": "0.00",
+        "includeEntitledIn8Pct": true,
+        "hourlyRate": "23.95",
+        "hoursWorked": "20.00",
+        "pubHours": "1.33",
+        "usualDayHours": "0.50",
+        "isOwd": true
+      },
+      "expected": {
+        "pubBasePayCents": "3185",
+        "pubTimeAndHalfCents": "4778",
+        "pubPremiumExtraCents": "1593",
+        "pubAltDayValueCents": "1198",
+        "pubCombinedValueCents": "5976"
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "Public holiday 1.33h @ $23.95 rounding HALF_UP — 2395*133/100=3185.35->3185; *15/1000=4778.025->4778; alt=2395*50/100=1197.5->1198"
+      ]
+    },
+    {
+      "id": "NZ-FINAL-OWP-EQUAL-AWE",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "final",
+        "tenure": "over12",
+        "owpWeekly": "1200.00",
+        "gross12m": "62400.00",
+        "daysPerWeek": "5",
+        "entitledWeeks": "4.00",
+        "grossSinceAnniv": "0.00",
+        "altDays": "0.0",
+        "advanceOrPaid": "0.00",
+        "includeEntitledIn8Pct": true,
+        "hourlyRate": "28.00",
+        "hoursWorked": "20.00",
+        "pubHours": "8.00",
+        "usualDayHours": "8.00",
+        "isOwd": true
+      },
+      "expected": {
+        "isOwpWinning": true,
+        "aweWeeklyCents": "120000",
+        "appliedWeeklyCents": "120000",
+        "entitledPayoutCents": "480000",
+        "eightPctBaseCents": "480000",
+        "eightPctGrossCents": "38400",
+        "totalPayoutCents": "518400"
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "Final Pay: exact tie OWP = AWE = $1,200/wk — 4*1200=4800; 8%=384; total=5184.00"
+      ]
+    },
+    {
+      "id": "NZ-FINAL-ALT-NO-PREMATURE-ROUND",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "final",
+        "tenure": "over12",
+        "owpWeekly": "1000.00",
+        "gross12m": "52000.00",
+        "daysPerWeek": "3",
+        "entitledWeeks": "0.00",
+        "grossSinceAnniv": "0.00",
+        "altDays": "3.0",
+        "advanceOrPaid": "0.00",
+        "includeEntitledIn8Pct": false,
+        "hourlyRate": "28.00",
+        "hoursWorked": "20.00",
+        "pubHours": "8.00",
+        "usualDayHours": "8.00",
+        "isOwd": true
+      },
+      "expected": {
+        "dailyRateCents": "33333",
+        "altDayPayoutCents": "100000",
+        "totalPayoutCents": "100000"
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "Final Pay: 3d/wk, $1000 OWP, 3 alt days avoids premature daily rounding — exact (1000*3)/3 = 1000.00, not 3*333.33=999.99"
+      ]
+    },
+    {
+      "id": "NZ-FINAL-ALT-4D-WEEK",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "final",
+        "tenure": "over12",
+        "owpWeekly": "1100.00",
+        "gross12m": "50000.00",
+        "daysPerWeek": "4",
+        "entitledWeeks": "0.00",
+        "grossSinceAnniv": "0.00",
+        "altDays": "1.5",
+        "advanceOrPaid": "0.00",
+        "includeEntitledIn8Pct": true,
+        "hourlyRate": "28.00",
+        "hoursWorked": "20.00",
+        "pubHours": "8.00",
+        "usualDayHours": "8.00",
+        "isOwd": true
+      },
+      "expected": {
+        "dailyRateCents": "27500",
+        "altDayPayoutCents": "41250",
+        "eightPctBaseCents": "41250",
+        "eightPctGrossCents": "3300",
+        "totalPayoutCents": "44550"
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "Final Pay: 4d/wk, $1100 OWP, 1.5 alt days — 1100*1.5/4=412.50; 8%=33.00; total=445.50"
+      ]
+    },
+    {
+      "id": "NZ-FINAL-ALT-6D-WEEK",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "final",
+        "tenure": "over12",
+        "owpWeekly": "1200.00",
+        "gross12m": "60000.00",
+        "daysPerWeek": "6",
+        "entitledWeeks": "0.00",
+        "grossSinceAnniv": "5000.00",
+        "altDays": "2.0",
+        "advanceOrPaid": "0.00",
+        "includeEntitledIn8Pct": true,
+        "hourlyRate": "28.00",
+        "hoursWorked": "20.00",
+        "pubHours": "8.00",
+        "usualDayHours": "8.00",
+        "isOwd": true
+      },
+      "expected": {
+        "dailyRateCents": "20000",
+        "altDayPayoutCents": "40000",
+        "eightPctBaseCents": "540000",
+        "eightPctGrossCents": "43200",
+        "totalPayoutCents": "83200"
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "Final Pay: 6d/wk, $1200 OWP, 2 alt days — alt=400; base=5400; 8%=432; total=832.00"
+      ]
+    },
+    {
+      "id": "NZ-FINAL-UNDER12-WITH-ALT-S25-ON",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "final",
+        "tenure": "under12",
+        "owpWeekly": "1000.00",
+        "gross12m": "65000.00",
+        "daysPerWeek": "5",
+        "entitledWeeks": "2.00",
+        "grossSinceAnniv": "10000.00",
+        "altDays": "2.0",
+        "advanceOrPaid": "0.00",
+        "includeEntitledIn8Pct": true,
+        "hourlyRate": "28.00",
+        "hoursWorked": "20.00",
+        "pubHours": "8.00",
+        "usualDayHours": "8.00",
+        "isOwd": true
+      },
+      "expected": {
+        "entitledPayoutCents": "0",
+        "altDayPayoutCents": "40000",
+        "eightPctBaseCents": "1040000",
+        "eightPctGrossCents": "83200",
+        "totalPayoutCents": "123200"
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "Final Pay <12m with 2 alt days, s.25 ON — alt=400; 8%*(10000+400)=832; tot=1232.00"
+      ]
+    },
+    {
+      "id": "NZ-FINAL-UNDER12-WITH-ALT-S25-OFF",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "final",
+        "tenure": "under12",
+        "owpWeekly": "1000.00",
+        "gross12m": "65000.00",
+        "daysPerWeek": "5",
+        "entitledWeeks": "2.00",
+        "grossSinceAnniv": "10000.00",
+        "altDays": "2.0",
+        "advanceOrPaid": "0.00",
+        "includeEntitledIn8Pct": false,
+        "hourlyRate": "28.00",
+        "hoursWorked": "20.00",
+        "pubHours": "8.00",
+        "usualDayHours": "8.00",
+        "isOwd": true
+      },
+      "expected": {
+        "entitledPayoutCents": "0",
+        "altDayPayoutCents": "40000",
+        "eightPctBaseCents": "1000000",
+        "eightPctGrossCents": "80000",
+        "totalPayoutCents": "120000"
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "Final Pay <12m with 2 alt days, s.25 OFF — alt=400; 8%*10000=800; tot=1200.00"
+      ]
+    },
+    {
+      "id": "NZ-FINAL-ALL-ZEROS",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "final",
+        "tenure": "over12",
+        "owpWeekly": "0.00",
+        "gross12m": "0.00",
+        "daysPerWeek": "5",
+        "entitledWeeks": "0.00",
+        "grossSinceAnniv": "0.00",
+        "altDays": "0.0",
+        "advanceOrPaid": "0.00",
+        "includeEntitledIn8Pct": true,
+        "hourlyRate": "28.00",
+        "hoursWorked": "20.00",
+        "pubHours": "8.00",
+        "usualDayHours": "8.00",
+        "isOwd": true
+      },
+      "expected": {
+        "aweWeeklyCents": "0",
+        "appliedWeeklyCents": "0",
+        "isOwpWinning": true,
+        "totalPayoutCents": "0",
+        "fourWeekValueCents": "0"
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "Final Pay: all zero values -> $0.00 — all zeros => 0"
+      ]
+    },
+    {
+      "id": "NZ-FINAL-AWE-NON-DIV52",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "final",
+        "tenure": "over12",
+        "owpWeekly": "1250.00",
+        "gross12m": "65001.00",
+        "daysPerWeek": "5",
+        "entitledWeeks": "4.00",
+        "grossSinceAnniv": "0.00",
+        "altDays": "0.0",
+        "advanceOrPaid": "0.00",
+        "includeEntitledIn8Pct": false,
+        "hourlyRate": "28.00",
+        "hoursWorked": "20.00",
+        "pubHours": "8.00",
+        "usualDayHours": "8.00",
+        "isOwd": true
+      },
+      "expected": {
+        "isOwpWinning": false,
+        "aweWeeklyCents": "125002",
+        "appliedWeeklyCents": "125002",
+        "entitledPayoutCents": "500008",
+        "fourWeekValueCents": "500008",
+        "totalPayoutCents": "500008"
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "Final Pay: gross12m=65001 (non-divisible by 52) exact rational comparison — 6500100/52=125001.923->125002; *4=500007.692->500008"
+      ]
+    },
+    {
+      "id": "NZ-FINAL-AWE-TINY-WIN",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "final",
+        "tenure": "over12",
+        "owpWeekly": "1200.00",
+        "gross12m": "62400.01",
+        "daysPerWeek": "5",
+        "entitledWeeks": "1.00",
+        "grossSinceAnniv": "0.00",
+        "altDays": "0.0",
+        "advanceOrPaid": "0.00",
+        "includeEntitledIn8Pct": false,
+        "hourlyRate": "28.00",
+        "hoursWorked": "20.00",
+        "pubHours": "8.00",
+        "usualDayHours": "8.00",
+        "isOwd": true
+      },
+      "expected": {
+        "isOwpWinning": false,
+        "aweWeeklyCents": "120000",
+        "appliedWeeklyCents": "120000",
+        "entitledPayoutCents": "120000",
+        "totalPayoutCents": "120000"
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "Final Pay: gross12m=62400.01 vs OWP 1200.00 -> AWE wins! — 6240001 > 6240000 => AWE strictly greater even though rounded display is 1200.00"
+      ]
+    },
+    {
+      "id": "NZ-FINAL-OWP-HIGH-DEDUCTION-PARTIAL",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "final",
+        "tenure": "over12",
+        "owpWeekly": "1800.00",
+        "gross12m": "80000.00",
+        "daysPerWeek": "5",
+        "entitledWeeks": "3.25",
+        "grossSinceAnniv": "22000.00",
+        "altDays": "0.5",
+        "advanceOrPaid": "1000.00",
+        "includeEntitledIn8Pct": true,
+        "hourlyRate": "28.00",
+        "hoursWorked": "20.00",
+        "pubHours": "8.00",
+        "usualDayHours": "8.00",
+        "isOwd": true
+      },
+      "expected": {
+        "entitledPayoutCents": "585000",
+        "altDayPayoutCents": "18000",
+        "eightPctBaseCents": "2803000",
+        "eightPctGrossCents": "224240",
+        "grossBeforeDeductionCents": "827240",
+        "totalPayoutCents": "727240"
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "Final Pay: partial deduction from gross — ent=1800*3.25=5850; alt=1800*0.5/5=180; base=28030; 8%=2242.40; gross=8272.40; net=7272.40"
+      ]
+    },
+    {
+      "id": "NZ-FINAL-1D-WEEK",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "final",
+        "tenure": "over12",
+        "owpWeekly": "500.00",
+        "gross12m": "20000.00",
+        "daysPerWeek": "1",
+        "entitledWeeks": "0.00",
+        "grossSinceAnniv": "0.00",
+        "altDays": "2.0",
+        "advanceOrPaid": "0.00",
+        "includeEntitledIn8Pct": false,
+        "hourlyRate": "28.00",
+        "hoursWorked": "20.00",
+        "pubHours": "8.00",
+        "usualDayHours": "8.00",
+        "isOwd": true
+      },
+      "expected": {
+        "dailyRateCents": "50000",
+        "altDayPayoutCents": "100000",
+        "totalPayoutCents": "100000"
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "Final Pay: 1d/wk extreme daysPerWeek=1 — 500*2/1=1000.00"
+      ]
+    },
+    {
+      "id": "NZ-FINAL-7D-WEEK",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "final",
+        "tenure": "over12",
+        "owpWeekly": "1400.00",
+        "gross12m": "70000.00",
+        "daysPerWeek": "7",
+        "entitledWeeks": "0.00",
+        "grossSinceAnniv": "0.00",
+        "altDays": "3.0",
+        "advanceOrPaid": "0.00",
+        "includeEntitledIn8Pct": false,
+        "hourlyRate": "28.00",
+        "hoursWorked": "20.00",
+        "pubHours": "8.00",
+        "usualDayHours": "8.00",
+        "isOwd": true
+      },
+      "expected": {
+        "dailyRateCents": "20000",
+        "altDayPayoutCents": "60000",
+        "totalPayoutCents": "60000"
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "Final Pay: 7d/wk extreme daysPerWeek=7 — 1400*3/7=600.00"
+      ]
+    },
+    {
+      "id": "NZ-FINAL-EXACT-DEDUCTION-ZERO",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "nz-ha2003-2026",
+      "input": {
+        "mode": "final",
+        "tenure": "under12",
+        "owpWeekly": "1000.00",
+        "gross12m": "65000.00",
+        "daysPerWeek": "5",
+        "entitledWeeks": "2.00",
+        "grossSinceAnniv": "10000.00",
+        "altDays": "0.0",
+        "advanceOrPaid": "800.00",
+        "includeEntitledIn8Pct": false,
+        "hourlyRate": "28.00",
+        "hoursWorked": "20.00",
+        "pubHours": "8.00",
+        "usualDayHours": "8.00",
+        "isOwd": true
+      },
+      "expected": {
+        "eightPctGrossCents": "80000",
+        "grossBeforeDeductionCents": "80000",
+        "totalPayoutCents": "0"
+      },
+      "sourceRefs": [
+        "https://www.employment.govt.nz/leave-and-holidays/annual-holidays/",
+        "https://www.employment.govt.nz/leave-and-holidays/public-holidays/working-on-a-public-holiday/"
+      ],
+      "derivation": [
+        "Final Pay: deduction exactly equals gross -> $0.00 — 800-800=0.00"
+      ]
+    }
+  ]
+}

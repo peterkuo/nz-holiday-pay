@@ -1,0 +1,54 @@
+{
+  "version": "1.0.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "NZ-HA2003-AMOUNT-001: NZD 2-decimal unsigned money rejecting malformed grouping and negatives",
+      "regional": true
+    },
+    "owpWeeklyField": {
+      "kind": "field",
+      "basis": "NZ-HA2003-FIELD-OWP: Invalid owpWeekly retracts totalPayoutCents and recovers cleanly",
+      "regional": true
+    },
+    "pubHoursField": {
+      "kind": "field",
+      "basis": "NZ-HA2003-FIELD-PUBHOURS: Invalid pubHours retracts pubTimeAndHalfCents and recovers cleanly",
+      "regional": true
+    },
+    "owpAweCrossover": {
+      "kind": "boundary",
+      "basis": "NZ-HA2003-OWP-AWE-CROSSOVER: OWP wins when OWP*52 >= gross12m (exact at 62,400)",
+      "regional": true
+    },
+    "minWage2026Threshold": {
+      "kind": "boundary",
+      "basis": "NZ-MINWAGE-2026: Adult minimum wage $23.95 effective 1 Apr 2026",
+      "regional": true
+    },
+    "pubHoursZeroAltDay": {
+      "kind": "boundary",
+      "basis": "NZ-HA2003-PUB-ZERO-OWD: Working 0.00h on OWD grants 0 alt days; 0.01h grants 1",
+      "regional": true
+    }
+  }
+}

@@ -1,14 +1,43 @@
 'use strict';
 
+// Thin adapter delegating 100% of calculation math to the compiled calculator-kit
+// deterministic BigInt DAG engine (calc-kit.js + calc-descriptor.js).
+const _kitRef = typeof globalThis !== 'undefined' && globalThis.CalculatorKit
+  ? globalThis.CalculatorKit
+  : (typeof require === 'function' ? require('./calc-kit.js') : null);
+const _descRef = typeof globalThis !== 'undefined' && globalThis.CalculatorDescriptor
+  ? globalThis.CalculatorDescriptor
+  : (typeof require === 'function' ? require('./calc-descriptor.js') : null);
+
+if (!_kitRef || !_descRef) {
+  throw new Error('Missing CalculatorKit or CalculatorDescriptor runtime.');
+}
+
+const _engine = _kitRef.createCalculatorEngine(_descRef);
+const _params = _descRef.params[_descRef.ruleSets[0].paramsRef];
+
+const LAW_META = Object.freeze({
+  region: _descRef.LAW_META.region,
+  jurisdiction: _descRef.LAW_META.jurisdiction,
+  taxYear: _descRef.LAW_META.taxYear,
+  effectiveFrom: _descRef.LAW_META.effectiveFrom,
+  effectiveTo: _descRef.LAW_META.effectiveTo,
+  reviewDue: _descRef.LAW_META.reviewDue,
+  authority: _descRef.LAW_META.authority,
+  officialUrl: _descRef.LAW_META.officialUrl,
+  checkedAt: _descRef.LAW_META.checkedAt,
+  timeZone: _descRef.LAW_META.timeZone
+});
+
 const NZ_CONSTANTS = Object.freeze({
-  MIN_WAGE_2025: 23.50,
-  MIN_WAGE_2026: 23.95,
-  TRAINING_WAGE_2025: 18.80,
-  TRAINING_WAGE_2026: 19.16,
-  ANNUAL_WEEKS: 4,
-  HOLIDAY_RATE_8PCT: 0.08,
-  PUBLIC_HOLIDAY_MULT: 1.5,
-  PUBLIC_HOLIDAYS_PER_YEAR: 12
+  MIN_WAGE_2025: Number(_params.minWage2025Cents) / 100,
+  MIN_WAGE_2026: Number(_params.minWage2026Cents) / 100,
+  TRAINING_WAGE_2025: Number(_params.trainingWage2025Cents) / 100,
+  TRAINING_WAGE_2026: Number(_params.trainingWage2026Cents) / 100,
+  ANNUAL_WEEKS: Number(_params.annualLeaveWeeks),
+  HOLIDAY_RATE_8PCT: Number(_params.holidayRatePct) / 100,
+  PUBLIC_HOLIDAY_MULT: Number(_params.publicHolidayMultTenths) / 10,
+  PUBLIC_HOLIDAYS_PER_YEAR: Number(_params.publicHolidaysPerYear)
 });
 
 function clampNum(val, min, max, fallback) {
@@ -40,86 +69,103 @@ function normalizeConfig(raw = {}) {
   };
 }
 
-function computeFinalPay(rawConfig) {
+function toEngineInput(cfg) {
+  return {
+    mode: cfg.mode,
+    tenure: cfg.tenure,
+    owpWeekly: cfg.owpWeekly.toFixed(2),
+    gross12m: cfg.gross12m.toFixed(2),
+    daysPerWeek: String(cfg.daysPerWeek),
+    entitledWeeks: cfg.entitledWeeks.toFixed(2),
+    grossSinceAnniv: cfg.grossSinceAnniv.toFixed(2),
+    altDays: cfg.altDays.toFixed(1),
+    advanceOrPaid: cfg.advanceOrPaid.toFixed(2),
+    includeEntitledIn8Pct: cfg.includeEntitledIn8Pct,
+    hourlyRate: cfg.hourlyRate.toFixed(2),
+    hoursWorked: cfg.hoursWorked.toFixed(2),
+    pubHours: cfg.pubHours.toFixed(2),
+    usualDayHours: cfg.usualDayHours.toFixed(2),
+    isOwd: cfg.isOwd
+  };
+}
+
+function centsToMajor(bigCents) {
+  return _kitRef.toSafeIntegerOrThrow(bigCents) / 100;
+}
+
+function evaluateWithKit(rawInputs, options) {
+  return _engine.evaluate(rawInputs, options);
+}
+
+function checkReviewDue(now = new Date()) {
+  return _kitRef.checkLawReviewDue(LAW_META, now);
+}
+
+function evaluateNormalized(rawConfig) {
   const cfg = normalizeConfig(rawConfig);
-  const aweWeekly = cfg.gross12m / 52;
-  const appliedWeekly = Math.max(cfg.owpWeekly, aweWeekly);
-  const rateSource = cfg.owpWeekly >= aweWeekly ? 'owp' : 'awe';
-  const dailyRate = cfg.owpWeekly / cfg.daysPerWeek;
-  const altDayPayout = cfg.altDays * dailyRate;
-  const entitledPayout = cfg.tenure === 'over12' ? cfg.entitledWeeks * appliedWeekly : 0;
+  const res = _engine.evaluate(toEngineInput(cfg));
+  if (!res.actionsAllowed || !res.snapshot) {
+    throw new Error(`Calculation failed (${res.errorField || 'unknown'}): ${res.reason || 'invalid'}`);
+  }
+  return { cfg, out: res.snapshot.outputs };
+}
 
-  // Under NZ Holidays Act s.25(2), gross earnings for final 8% include entitled leave & alt-day payouts.
-  const statutoryAddition = cfg.includeEntitledIn8Pct ? (entitledPayout + altDayPayout) : 0;
-  const eightPctBase = cfg.grossSinceAnniv + statutoryAddition;
-  const eightPctGross = eightPctBase * NZ_CONSTANTS.HOLIDAY_RATE_8PCT;
-
-  const grossBeforeDeduction = entitledPayout + eightPctGross + altDayPayout;
-  const totalPayout = Math.max(0, grossBeforeDeduction - cfg.advanceOrPaid);
-  const fourWeekValue = NZ_CONSTANTS.ANNUAL_WEEKS * appliedWeekly;
-
+function computeFinalPay(rawConfig) {
+  const { cfg, out } = evaluateNormalized(rawConfig);
   return {
     config: cfg,
+    annualLeaveWeeks: _kitRef.toSafeIntegerOrThrow(out.annualLeaveWeeks),
     owpWeekly: cfg.owpWeekly,
-    aweWeekly,
-    appliedWeekly,
-    rateSource,
-    dailyRate,
-    entitledPayout,
-    altDayPayout,
-    eightPctBase,
-    eightPctGross,
+    aweWeekly: centsToMajor(out.aweWeeklyCents),
+    appliedWeekly: centsToMajor(out.appliedWeeklyCents),
+    rateSource: out.isOwpWinning ? 'owp' : 'awe',
+    dailyRate: centsToMajor(out.dailyRateCents),
+    entitledPayout: centsToMajor(out.entitledPayoutCents),
+    altDayPayout: centsToMajor(out.altDayPayoutCents),
+    eightPctBase: centsToMajor(out.eightPctBaseCents),
+    eightPctGross: centsToMajor(out.eightPctGrossCents),
     deduction: cfg.advanceOrPaid,
-    grossBeforeDeduction,
-    totalPayout,
-    fourWeekValue
+    grossBeforeDeduction: centsToMajor(out.grossBeforeDeductionCents),
+    totalPayout: centsToMajor(out.totalPayoutCents),
+    fourWeekValue: centsToMajor(out.fourWeekValueCents)
   };
 }
 
 function computeCasual8Pct(rawConfig) {
-  const cfg = normalizeConfig(rawConfig);
-  const basePay = cfg.hourlyRate * cfg.hoursWorked;
-  const holidayPay8Pct = basePay * NZ_CONSTANTS.HOLIDAY_RATE_8PCT;
-  const totalGross = basePay + holidayPay8Pct;
-  const effectiveHourly = cfg.hourlyRate * (1 + NZ_CONSTANTS.HOLIDAY_RATE_8PCT);
-  const below2025Min = cfg.hourlyRate > 0 && cfg.hourlyRate < NZ_CONSTANTS.MIN_WAGE_2025;
-  const below2026Min = cfg.hourlyRate > 0 && cfg.hourlyRate < NZ_CONSTANTS.MIN_WAGE_2026;
+  const { cfg, out } = evaluateNormalized(rawConfig);
   return {
     config: cfg,
-    basePay,
-    holidayPay8Pct,
-    totalGross,
-    effectiveHourly,
-    below2025Min,
-    below2026Min
+    basePay: centsToMajor(out.casualBasePayCents),
+    holidayPay8Pct: centsToMajor(out.casualHolidayPay8PctCents),
+    totalGross: centsToMajor(out.casualTotalGrossCents),
+    effectiveHourly: centsToMajor(out.casualEffectiveHourlyCents),
+    annualEquiv: centsToMajor(out.casualAnnualEquivCents),
+    below2025Min: out.below2025Min,
+    below2026Min: out.below2026Min
   };
 }
 
 function computePublicHoliday(rawConfig) {
-  const cfg = normalizeConfig(rawConfig);
-  const basePay = cfg.hourlyRate * cfg.pubHours;
-  const timeAndHalfPay = cfg.hourlyRate * NZ_CONSTANTS.PUBLIC_HOLIDAY_MULT * cfg.pubHours;
-  const premiumExtra = timeAndHalfPay - basePay;
-  const altDaysEarned = cfg.isOwd && cfg.pubHours > 0 ? 1 : 0;
-  const altDayValue = altDaysEarned ? cfg.hourlyRate * cfg.usualDayHours : 0;
-  const combinedValue = timeAndHalfPay + altDayValue;
-  const effectiveHourly = cfg.hourlyRate * NZ_CONSTANTS.PUBLIC_HOLIDAY_MULT;
+  const { cfg, out } = evaluateNormalized(rawConfig);
   return {
     config: cfg,
-    basePay,
-    timeAndHalfPay,
-    premiumExtra,
-    altDaysEarned,
-    altDayValue,
-    combinedValue,
-    effectiveHourly
+    basePay: centsToMajor(out.pubBasePayCents),
+    timeAndHalfPay: centsToMajor(out.pubTimeAndHalfCents),
+    premiumExtra: centsToMajor(out.pubPremiumExtraCents),
+    altDaysEarned: _kitRef.toSafeIntegerOrThrow(out.pubAltDaysEarned),
+    altDayValue: centsToMajor(out.pubAltDayValueCents),
+    combinedValue: centsToMajor(out.pubCombinedValueCents),
+    effectiveHourly: centsToMajor(out.pubEffectiveHourlyCents)
   };
 }
 
 if (typeof module !== 'undefined') {
   module.exports = {
+    LAW_META,
     NZ_CONSTANTS,
     normalizeConfig,
+    evaluateWithKit,
+    checkReviewDue,
     computeFinalPay,
     computeCasual8Pct,
     computePublicHoliday

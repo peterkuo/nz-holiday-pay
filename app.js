@@ -3,11 +3,15 @@
 const el = id => document.getElementById(id);
 const storageKey = 'nz-holiday-pay.language';
 const stateKey = 'nz-holiday-pay.state.v1';
+const stateV2Key = 'nz-holiday-pay.state.v2';
 const language = el('language');
 const dialog = document.querySelector('dialog');
 const toast = el('toast');
 const toastText = el('toastText');
 const undoBtn = el('undoBtn');
+const reviewBanner = el('reviewBanner');
+
+const kitRef = typeof globalThis !== 'undefined' ? globalThis.CalculatorKit : null;
 
 const DEFAULT_STATE = Object.freeze({
   schemaVersion: 1,
@@ -27,6 +31,29 @@ const DEFAULT_STATE = Object.freeze({
   usualDayHours: 8,
   isOwd: true
 });
+
+function isValidStateObject(obj) {
+  return Boolean(
+    obj &&
+    typeof obj === 'object' &&
+    !Array.isArray(obj) &&
+    ['final', 'casual', 'public'].includes(obj.mode) &&
+    ['over12', 'under12'].includes(obj.tenure)
+  );
+}
+
+const revisionStore = kitRef && typeof kitRef.createRevisionSafeStorage === 'function'
+  ? kitRef.createRevisionSafeStorage({
+      appId: 'nz-holiday-pay',
+      legacyKey: stateKey,
+      v2Key: stateV2Key,
+      targetSchemaVersion: 2,
+      defaultState: { ...DEFAULT_STATE, schemaVersion: 2 },
+      validateV2: obj => Boolean(obj && obj.schemaVersion === 2 && isValidStateObject(obj)),
+      transformV1ToV2: v1 => ({ ...normalizeConfig(v1), schemaVersion: 2 }),
+      projectV2ToV1: v2 => ({ lossless: true, v1State: normalizeConfig(v2) })
+    })
+  : null;
 
 let state = loadState();
 let lastUndoSnapshot = null;
@@ -59,6 +86,14 @@ function showToast(message, options = {}) {
 }
 
 function loadState() {
+  if (revisionStore) {
+    try {
+      const loaded = revisionStore.load();
+      return normalizeConfig(loaded && loaded.state ? loaded.state : DEFAULT_STATE);
+    } catch {
+      return normalizeConfig(DEFAULT_STATE);
+    }
+  }
   try {
     const raw = localStorage.getItem(stateKey);
     if (!raw) return normalizeConfig(DEFAULT_STATE);
@@ -71,12 +106,35 @@ function loadState() {
 }
 
 function saveState() {
+  if (revisionStore) {
+    try {
+      const res = revisionStore.save({ ...state, schemaVersion: 2 });
+      if (res && res.conflict && res.reason === 'external-tab-conflict' && res.externalState) {
+        return res;
+      }
+      return res;
+    } catch {
+      return null;
+    }
+  }
   try {
     localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
   } catch {
     // Ignore storage quota or private mode restrictions cleanly.
   }
+  return null;
 }
+
+window.addEventListener('storage', event => {
+  if (!revisionStore) return;
+  if (event.key === stateV2Key || event.key === stateKey || event.key === null) {
+    const loaded = revisionStore.reloadFromExternal();
+    if (loaded && loaded.state) {
+      state = normalizeConfig(loaded.state);
+      render();
+    }
+  }
+});
 
 let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
 try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
@@ -120,6 +178,15 @@ function translate() {
     const ver = typeof RELEASE === 'string' ? RELEASE : '';
     const params = new URLSearchParams({ app: 'nz-holiday-pay', v: ver, lang: code });
     fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  if (reviewBanner && typeof LAW_META !== 'undefined' && LAW_META.reviewDue) {
+    const reviewStatus = typeof checkReviewDue === 'function'
+      ? checkReviewDue(new Date())
+      : { due: new Date().toISOString().slice(0, 10) > LAW_META.reviewDue };
+    reviewBanner.hidden = !reviewStatus.due;
+    reviewBanner.textContent = reviewStatus.due
+      ? t.reviewDueNotice.replace('{due}', LAW_META.reviewDue)
+      : '';
   }
   render();
 }
@@ -192,9 +259,8 @@ function renderBarChart(rows) {
   const svg = el('comparisonSvg');
   if (!svg) return;
   const W = 640;
-  const H = 138;
-  const left = 138;
-  const right = 112;
+  const left = 158;
+  const right = 132;
   const barW = W - left - right;
   const maxVal = Math.max(1, ...rows.map(r => r.value));
   const nodes = [];
@@ -203,23 +269,23 @@ function renderBarChart(rows) {
     const y = 16 + idx * 40;
     const w = Math.max(row.value > 0 ? 4 : 0, (row.value / maxVal) * barW);
     nodes.push(svgEl('text', {
-      x: left - 10, y: y + 17,
-      'text-anchor': 'end', fill: '#5b665e', 'font-size': 12.5, 'font-weight': 600
+      x: left - 12, y: y + 18,
+      'text-anchor': 'end', fill: '#5b665e', 'font-size': 16.5, 'font-weight': 600
     }, row.label));
     nodes.push(svgEl('rect', {
-      x: left, y, width: barW, height: 24, rx: 6,
+      x: left, y, width: barW, height: 26, rx: 6,
       fill: '#ebe8dd'
     }));
     if (w > 0) {
       nodes.push(svgEl('rect', {
-        x: left, y, width: w, height: 24, rx: 6,
+        x: left, y, width: w, height: 26, rx: 6,
         fill: row.accent ? '#2f5746' : row.warn ? '#9a5b13' : '#96a097'
       }));
     }
     nodes.push(svgEl('text', {
-      x: left + barW + 10, y: y + 17,
+      x: left + barW + 12, y: y + 18,
       'text-anchor': 'start', fill: row.accent ? '#2f5746' : '#252f28',
-      'font-size': 12.5, 'font-weight': 700
+      'font-size': 16.5, 'font-weight': 700
     }, fmtNzd(row.value)));
   });
 
@@ -346,7 +412,7 @@ function render() {
     el('bd3Label').textContent = t.bd3Casual;
     el('bd3Value').textContent = fmtNzd(res.effectiveHourly) + '/h';
     el('bd4Label').textContent = t.bd4Casual;
-    el('bd4Value').textContent = fmtNzd(res.basePay * (4 / 52));
+    el('bd4Value').textContent = fmtNzd(res.annualEquiv);
   } else {
     const res = computePublicHoliday(state);
     el('heroLabel').textContent = t.heroLabelPublic;
@@ -360,8 +426,8 @@ function render() {
         .replace('{h}', String(state.usualDayHours));
     } else {
       pill.dataset.status = 'muted';
-      pill.textContent = t.statusPubNoAlt;
-      el('heroSub').textContent = t.heroSubPublicNoAlt;
+      pill.textContent = state.isOwd ? t.statusPubZeroHours : t.statusPubNoAlt;
+      el('heroSub').textContent = state.isOwd ? t.heroSubPublicZeroHours : t.heroSubPublicNoAlt;
     }
 
     el('heroFootLabel').textContent = t.heroFootPublicLabel;
@@ -479,18 +545,31 @@ el('copySummary').onclick = async () => {
       .replace('{rate}', fmtMoney(state.hourlyRate))
       .replace('{hrs}', String(state.pubHours))
       .replace('{pay}', fmtMoney(res.timeAndHalfPay))
-      .replace('{altText}', res.altDaysEarned ? `+1 paid day (approx. NZ$${fmtMoney(res.altDayValue)})` : 'None (not OWD)');
+      .replace('{altText}', res.altDaysEarned ? `+1 paid day (approx. NZ$${fmtMoney(res.altDayValue)})` : state.isOwd ? t.altTextZeroHours : t.altTextNoOwd);
   }
+  let copied = false;
   try {
     if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
       await navigator.clipboard.writeText(text);
-      showToast(t.copied);
-    } else {
-      showToast(t.copyFallback);
+      copied = true;
     }
-  } catch {
-    showToast(t.copyFallback);
+  } catch {}
+  if (!copied) {
+    try {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.select();
+      copied = Boolean(document.execCommand && document.execCommand('copy'));
+      area.remove();
+    } catch {
+      copied = false;
+    }
   }
+  showToast(copied ? t.copied : t.copyFallback);
 };
 
 el('resetBtn').onclick = () => {

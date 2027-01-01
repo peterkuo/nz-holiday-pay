@@ -1,0 +1,180 @@
+{
+  "amount": {
+    "basis": "NZ-HA2003-AMOUNT-001: NZD 2-decimal unsigned money rejecting malformed grouping and negatives",
+    "digits": 2,
+    "decimal": ".",
+    "allowGrouping": true,
+    "signed": false,
+    "empty": null,
+    "zero": 0,
+    "max": "250000000",
+    "grouped": [
+      "1,250.50",
+      125050
+    ],
+    "extra": [
+      [
+        "23.95",
+        2395
+      ],
+      [
+        "23.955",
+        null
+      ],
+      [
+        "1,25.00",
+        null
+      ],
+      [
+        "-100",
+        null
+      ],
+      [
+        "2500000.00",
+        250000000
+      ],
+      [
+        "2500000.01",
+        null
+      ]
+    ]
+  },
+  "fields": {
+    "owpWeeklyField": {
+      "basis": "NZ-HA2003-FIELD-OWP: Invalid owpWeekly retracts totalPayoutCents and recovers cleanly",
+      "field": "owpWeekly",
+      "outputId": "totalPayoutCents",
+      "valid": [
+        "1200.00",
+        439920
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "-1",
+          null
+        ],
+        [
+          "1,200.00",
+          null
+        ],
+        [
+          "1200.123",
+          null
+        ],
+        [
+          "50000.01",
+          null
+        ],
+        [
+          "0.00",
+          414000
+        ],
+        [
+          "1200.00",
+          439920
+        ]
+      ]
+    },
+    "pubHoursField": {
+      "basis": "NZ-HA2003-FIELD-PUBHOURS: Invalid pubHours retracts pubTimeAndHalfCents and recovers cleanly",
+      "field": "pubHours",
+      "outputId": "pubTimeAndHalfCents",
+      "valid": [
+        "8.00",
+        33600
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "-0.5",
+          null
+        ],
+        [
+          "24.01",
+          null
+        ],
+        [
+          "8.125",
+          null
+        ],
+        [
+          "0.00",
+          0
+        ],
+        [
+          "8.00",
+          33600
+        ]
+      ]
+    }
+  },
+  "boundaries": {
+    "owpAweCrossover": {
+      "basis": "NZ-HA2003-OWP-AWE-CROSSOVER: OWP wins when OWP*52 >= gross12m (exact at 62,400)",
+      "field": "gross12m",
+      "outputId": "isOwpWinning",
+      "before": [
+        "62399.99",
+        true
+      ],
+      "at": [
+        "62400.00",
+        true
+      ],
+      "after": [
+        "62400.01",
+        false
+      ]
+    },
+    "minWage2026Threshold": {
+      "basis": "NZ-MINWAGE-2026: Adult minimum wage $23.95 effective 1 Apr 2026",
+      "field": "hourlyRate",
+      "outputId": "below2026Min",
+      "before": [
+        "23.94",
+        true
+      ],
+      "at": [
+        "23.95",
+        false
+      ],
+      "after": [
+        "23.96",
+        false
+      ]
+    },
+    "pubHoursZeroAltDay": {
+      "basis": "NZ-HA2003-PUB-ZERO-OWD: Working 0.00h on OWD grants 0 alt days; 0.01h grants 1",
+      "field": "pubHours",
+      "outputId": "pubAltDaysEarned",
+      "before": [
+        {
+          "pubHours": "0.00",
+          "isOwd": true
+        },
+        0
+      ],
+      "at": [
+        {
+          "pubHours": "0.01",
+          "isOwd": true
+        },
+        1
+      ],
+      "after": [
+        {
+          "pubHours": "8.00",
+          "isOwd": true
+        },
+        1
+      ]
+    }
+  }
+}

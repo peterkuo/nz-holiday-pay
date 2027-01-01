@@ -418,3 +418,69 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
 });
+
+test('LAW_META completeness and reviewDue warning logic (R130/R196)', () => {
+  for (const key of ['region', 'taxYear', 'effectiveFrom', 'reviewDue', 'authority', 'officialUrl', 'timeZone']) {
+    assert.ok(calc.LAW_META[key], `LAW_META missing ${key}`);
+  }
+  assert.equal(calc.LAW_META.region, 'NZ');
+  assert.equal(calc.LAW_META.reviewDue, '2027-04-01');
+  assert.equal(calc.checkReviewDue(new Date('2027-01-01T00:00:00Z')).due, false);
+  assert.equal(calc.checkReviewDue(new Date('2027-04-02T00:00:00Z')).due, true);
+  assert.match(read('index.html'), /id="reviewBanner"/);
+});
+
+test('calculator-kit adapter satisfies all independent oracle cases and exact cent identities', () => {
+  const oracleDoc = JSON.parse(read('tools/oracles/index.json'));
+  assert.ok(oracleDoc.cases.length >= 30);
+  for (const oc of oracleDoc.cases) {
+    const res = calc.evaluateWithKit(oc.input, { evaluationDate: oc.evaluationDate || '2026-06-01' });
+    assert.equal(res.actionsAllowed, true, `${oc.id} rejected: ${res.reason}`);
+    for (const [k, v] of Object.entries(oc.expected)) {
+      const raw = res.snapshot.outputs[k];
+      assert.deepEqual(typeof raw === 'bigint' ? raw.toString() : raw, v, `${oc.id}.${k}`);
+    }
+  }
+  const outOfYear = calc.evaluateWithKit(oracleDoc.cases[0].input, { evaluationDate: '2027-01-01' });
+  assert.equal(outOfYear.actionsAllowed, false);
+  assert.equal(outOfYear.status, 'notApplicable');
+  assert.equal(calc.computeCasual8Pct({ hourlyRate: 26, hoursWorked: 40 }).annualEquiv, 80);
+});
+
+test('revision-safe storage migrates v1 to v2, mirrors back for rollback, and survives corrupt storage', () => {
+  const kit = createRequire(import.meta.url)('../calc-kit.js');
+  const mem = new Map();
+  const adapter = {
+    get: k => (mem.has(k) ? mem.get(k) : null),
+    set: (k, v) => { mem.set(k, String(v)); return true; },
+    remove: k => { mem.delete(k); return true; }
+  };
+  mem.set('nz-holiday-pay.state.v1', JSON.stringify({
+    schemaVersion: 1, mode: 'casual', tenure: 'under12', owpWeekly: 1400, gross12m: 72800,
+    daysPerWeek: 4, entitledWeeks: 1, grossSinceAnniv: 12000, altDays: 2, advanceOrPaid: 0,
+    includeEntitledIn8Pct: false, hourlyRate: 30, hoursWorked: 16, pubHours: 8, usualDayHours: 8, isOwd: true
+  }));
+  const opts = {
+    appId: 'nz-holiday-pay',
+    legacyKey: 'nz-holiday-pay.state.v1',
+    v2Key: 'nz-holiday-pay.state.v2',
+    targetSchemaVersion: 2,
+    defaultState: { ...calc.normalizeConfig({}), schemaVersion: 2 },
+    validateV2: s => Boolean(s && s.schemaVersion === 2 && ['final', 'casual', 'public'].includes(s.mode)),
+    transformV1ToV2: v1 => ({ ...calc.normalizeConfig(v1), schemaVersion: 2 }),
+    projectV2ToV1: v2 => ({ lossless: true, v1State: calc.normalizeConfig(v2) }),
+    adapter
+  };
+  const s1 = kit.createRevisionSafeStorage(opts);
+  const loaded = s1.load();
+  assert.equal(loaded.status, 'migrated-v1-to-v2');
+  assert.equal(loaded.state.mode, 'casual');
+  assert.equal(loaded.state.hourlyRate, 30);
+  const saved = s1.save({ ...loaded.state, hourlyRate: 32.5, mode: 'public' });
+  assert.equal(saved.saved, true);
+  assert.equal(saved.mirrorSaved, true);
+  assert.equal(JSON.parse(mem.get('nz-holiday-pay.state.v1')).hourlyRate, 32.5);
+  mem.set('nz-holiday-pay.state.v2', '{corrupt');
+  const s2 = kit.createRevisionSafeStorage(opts);
+  assert.equal(s2.load().status, 'corrupt-v2-preserved');
+});

@@ -1,6 +1,6 @@
 # nz-holiday-pay 專案知識庫
 
-> 最後壓縮日期：2026-12-27
+> 最後壓縮日期：2027-01-01
 > 本檔為 `nz-holiday-pay` 專案專屬知識（純標準 Markdown、隨專案 Git 保存，換任何 AI 皆可無痛接手；壓縮後建議 ≤ 150 行）。完整規則見 `../webapp-kit/docs/KNOWLEDGE.md`。
 
 ## ⚠️ 待裁決衝突／待確認是否過時
@@ -27,6 +27,8 @@
 
 ### 關鍵決策（為何這樣做）
 - `2026-12-27`｜三合一模式切換（Final Pay / 8% Casual / Public Holiday 1.5×）｜將離職 Final Pay（含 12m+ 與 <12m）、Casual 8% 時薪與國定假日 1.5× 整合為頂部三鍵切換，單頁首屏 1 秒可用，避免多層跳頁與長捲動。
+- `2027-01-01`｜A 軌 `calculator-kit` 同位取代與分項精確至分｜`calc.js` 改為薄轉接層，100% 委託 `calc-kit.js` + `calc-descriptor.js` BigInt DAG 運算；與舊浮點版相比，分項先以 `HALF_UP` 捨入至紐幣分再加總，確保薪資明細 `basePay + 8% === total` 與 `entitled + alt + 8% === grossBeforeDeduction` 恆等。`owpWeekly * 52 >= gross12m` 與 `altDays * owpWeekly / daysPerWeek` 採精確有理數/單步乘除，避免提前捨入誤差。
+- `2027-01-01`｜`v1↔v2` 無損雙寫儲存｜採用 `createRevisionSafeStorage`，保留 `nz-holiday-pay.state.v1` 鍵名並於每次寫入 `v2` 後同步回寫無損 `v1` 鏡像，確保升級後可安全回退舊版且損毀資料不被靜默洗白。
 
 ## 📥 第四層：近期討論收件區（待壓縮）
 

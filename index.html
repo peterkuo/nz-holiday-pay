@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
   <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
@@ -39,17 +41,19 @@
         </span>
       </div>
       <div class="top-actions">
-        <select id="language" aria-label="Language"></select>
         <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
 
+    <div id="reviewBanner" class="review-banner" role="status" hidden></div>
+
     <div class="mode-tabs" role="tablist" aria-label="Calculation mode">
       <button type="button" class="tab-btn" data-mode="final" data-text="modeFinal" aria-pressed="true">Final Pay</button>
       <button type="button" class="tab-btn" data-mode="casual" data-text="modeCasual" aria-pressed="false">8% Casual</button>
-      <button type="button" class="tab-btn" data-mode="public" data-text="modePublic" aria-pressed="false">Public Holiday 1.5×</button>
+      <button type="button" class="tab-btn" data-mode="public" data-text="modePublic" aria-pressed="false">Holiday 1.5×</button>
     </div>
 
+    <div class="workbench">
     <section class="card hero-card" aria-live="polite">
       <div class="hero-head">
         <span id="heroLabel" class="label">Estimated final leave payout</span>
@@ -253,6 +257,7 @@
       </div>
       <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
     </section>
+    </div>
   </main>
 
   <dialog aria-labelledby="guide">
@@ -260,6 +265,7 @@
       <h2 id="guide" data-text="help">Help &amp; NZ Rules</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+    <select hidden id="language" aria-label="Language"></select>
 
     <button id="share" type="button" data-text="share">Share</button>
 

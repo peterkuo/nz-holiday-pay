@@ -13,7 +13,8 @@ const messages = {
     "close": "Close",
     "modeFinal": "Final Pay",
     "modeCasual": "8% Casual",
-    "modePublic": "Public Holiday 1.5×",
+    "modePublic": "Holiday 1.5×",
+    "reviewDueNotice": "Rule review due after {due}. Please verify current NZ Holidays Act and minimum wage rates on Employment New Zealand.",
     "heroLabelFinal": "Estimated final leave payout",
     "heroLabelCasual": "Total pay incl. 8% holiday pay",
     "heroLabelPublic": "Public holiday gross pay (1.5×)",
@@ -25,11 +26,13 @@ const messages = {
     "statusBelowMin25": "Below $23.50 min wage",
     "statusBelowMin26": "Below $23.95 (Apr 2026 min)",
     "statusPubAlt": "1.5× + 1 Alt. Day",
+    "statusPubZeroHours": "OWD · 0 h",
     "statusPubNoAlt": "1.5× only (not OWD)",
     "heroSubFinalOver12": "4-week rate: NZ${rate}/wk ({source}) · {alt} alt. day(s)",
     "heroSubFinalUnder12": "8% of gross earnings since start · {alt} alt. day(s)",
     "heroSubCasual": "Effective rate: NZ${eff}/h (Base NZ${base}/h + 8%)",
     "heroSubPublicAlt": "+1 paid Alternative Day (worth ~NZ${val} at {h}h RDP)",
+    "heroSubPublicZeroHours": "No hours worked — no alternative day earned",
     "heroSubPublicNoAlt": "Not an otherwise working day — no alternative day earned",
     "heroFootFinalLabel": "Full 4-week annual entitlement value",
     "heroFootCasualLabel": "8% holiday pay component",
@@ -117,7 +120,9 @@ const messages = {
     "updateFailed": "Update failed. Try again when online.",
     "summaryFinal": "NZ Final Holiday Pay Estimate ({tenure})\nOWP: NZ${owp}/wk · AWE: NZ${awe}/wk → Applied: NZ${applied}/wk\nEntitled leave ({wks} wks): NZ${entitled} + 8% accrual: NZ${eight} + Alt. days ({alt}): NZ${altPay}\nEst. pre-tax total: NZ${total}",
     "summaryCasual": "NZ 8% Casual Holiday Pay Estimate\nBase: NZ${rate}/h × {hrs}h = NZ${base}\n+8% Holiday Pay: NZ${eight}\nTotal Gross: NZ${total} (Effective NZ${eff}/h)",
-    "summaryPublic": "NZ Public Holiday Pay Estimate (1.5×)\nRate: NZ${rate}/h × {hrs}h × 1.5 = NZ${pay}\nAlternative Day: {altText}"
+    "summaryPublic": "NZ Public Holiday Pay Estimate (1.5×)\nRate: NZ${rate}/h × {hrs}h × 1.5 = NZ${pay}\nAlternative Day: {altText}",
+    "altTextZeroHours": "None (0 h worked)",
+    "altTextNoOwd": "None (not OWD)"
   }
 };
 
